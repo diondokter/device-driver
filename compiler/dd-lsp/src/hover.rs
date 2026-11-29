@@ -130,7 +130,14 @@ fn try_get_identifier_hover(document: &Document, position: Position) -> Option<H
             }
         }
         Object::FieldSet(field_set) => {
-            properties.push(("size", format!("`{}` (`{}`)", field_set.size_bytes, field_set.size_bytes.value * 8)));
+            properties.push((
+                "size",
+                format!(
+                    "`{}` (`{}`)",
+                    field_set.size_bytes,
+                    field_set.size_bytes.value * 8
+                ),
+            ));
             properties.push(("byte order", format!("`{}`", field_set.byte_order.unwrap())));
         }
         Object::Enum(e) => {
