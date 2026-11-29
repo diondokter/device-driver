@@ -130,7 +130,14 @@ fn try_get_identifier_hover(document: &Document, position: Position) -> Option<H
             }
         }
         Object::FieldSet(field_set) => {
-            properties.push(("size bytes", format!("`{}`", field_set.size_bytes)));
+            properties.push((
+                "size",
+                format!(
+                    "`{}` (`{}`)",
+                    field_set.size_bytes,
+                    field_set.size_bytes.value * 8
+                ),
+            ));
             properties.push(("byte order", format!("`{}`", field_set.byte_order.unwrap())));
         }
         Object::Enum(e) => {
@@ -154,6 +161,7 @@ fn try_get_identifier_hover(document: &Document, position: Position) -> Option<H
         Object::Field(field) => {
             properties.push(("access", format!("`{}`", field.access.unwrap())));
             properties.push(("base type", format!("`{}`", field.base_type)));
+            properties.push(("length", format!("`{}`", field.field_address.len())));
         }
         Object::EnumVariant(_) => {}
     }
