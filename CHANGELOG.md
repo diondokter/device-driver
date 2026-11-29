@@ -8,6 +8,7 @@
 - Rendered fieldsets in LSP hover now use hex for the (base) value instead of decimal
 - Fix patch suggestion for SizeBytesTooLarge error
 - Fixed panic in LSP hover when a conversion type is not defined inline
+- Added field length and fieldset size bits to LSP hover
 
 ### 2.2.0 (21-10-26)
 
