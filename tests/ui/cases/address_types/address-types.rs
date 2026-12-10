@@ -71,7 +71,7 @@ impl<I> Device<I> {
     #[doc(alias = "Quux")]
     pub fn quux(
         &mut self,
-    ) -> ::device_driver::BufferOperation<'_, Self, i8, ::device_driver::RW>
+    ) -> ::device_driver::BufferOperation<'_, Self, i8, ::device_driver::RW, ()>
     where
         I: ::device_driver::BufferInterfaceBase<AddressType = i8>,
     {

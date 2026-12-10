@@ -45,6 +45,10 @@ device_driver::compile!(
             buffer WoBuf {
                 access: WO,
                 address: 1,
+            },
+            buffer Repeated[2 stride 2] {
+                access: RW,
+                address: 2,
             }
         }
     "
@@ -79,4 +83,18 @@ fn impls_embedded_io() {
 
     is_read(device.ro_buf());
     is_write(device.wo_buf());
+}
+
+#[test]
+fn repeats() {
+    let mut device = MyTestDevice::new(DeviceInterface {
+        last_address: 0xFF,
+        last_val: Vec::new(),
+    });
+
+    device.repeated().flush_at(0);
+    assert_eq!(device.interface.last_address, 102);
+
+    device.repeated().flush_at(1);
+    assert_eq!(device.interface.last_address, 104);
 }

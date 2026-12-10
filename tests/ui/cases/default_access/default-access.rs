@@ -141,7 +141,7 @@ impl<I> D<I> {
     #[doc(alias = "G")]
     pub fn g(
         &mut self,
-    ) -> ::device_driver::BufferOperation<'_, Self, u8, ::device_driver::RW>
+    ) -> ::device_driver::BufferOperation<'_, Self, u8, ::device_driver::RW, ()>
     where
         I: ::device_driver::BufferInterfaceBase<AddressType = u8>,
     {
