@@ -228,6 +228,7 @@ fn get_method(
             name,
             access,
             address,
+            repeat,
             short_properties_span: _,
             properties_span: _,
             body_span: _,
@@ -236,7 +237,7 @@ fn get_method(
             description: *description,
             name: name.value.clone(),
             address: address.value,
-            repeat: lir::Repeat::None, // Buffers can't be repeated (for now?)
+            repeat: repeat_to_method_kind(repeat, manifest),
             method_type: lir::BlockMethodType::Buffer {
                 access: access.ok_or_else(|| DynError::new("access is not set"))?,
             },

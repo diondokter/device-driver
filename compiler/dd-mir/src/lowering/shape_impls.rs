@@ -1123,6 +1123,10 @@ impl Shape for Buffer {
         &MAP
     }
 
+    fn repeat(&mut self) -> Option<&mut Option<Repeat>> {
+        Some(&mut self.repeat)
+    }
+
     fn properties_span(&mut self) -> &mut Option<Span> {
         &mut self.properties_span
     }

@@ -2,7 +2,7 @@
 
 ```ddsl
 /// doc comment line
-buffer Example {
+buffer Example[8 stride 4] {
     access: RW,
     address: 0,
 }
@@ -12,7 +12,7 @@ buffer Example {
 | Property | Value |
 | --- | --- |
 | Identifier namespace | `Operation` |
-| Supports repeat | `no` |
+| Supports repeat | `yes` |
 | Supports basetype | `no` |
 | Supports conversion type | `no` |
 | Supports short properties | `no` |

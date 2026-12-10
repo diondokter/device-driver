@@ -89,7 +89,13 @@ impl{{block_generics}} {{ block.name.to_case(Case::Pascal) }}{{block_generics}} 
                 '_,
                 Self,
                 {{block.buffer_address_type}},
-                ::device_driver::{{access}}
+                ::device_driver::{{access}},
+                {% match method.repeat %}
+                    {% when Repeat::None %} ()
+                    {% when Repeat::Count { count, stride } %} ::device_driver::ArrayRepeat<{{count}}, {{stride}}>
+                    {% when Repeat::Enum { enum_name, stride, .. } %} ::device_driver::EnumRepeat<{{enum_name.to_case(Case::Pascal)}}, {{stride}}>
+                {% endmatch %}
+
             > where I: ::device_driver::BufferInterfaceBase<AddressType = {{block.buffer_address_type}}>
         {% endmatch %}
         {

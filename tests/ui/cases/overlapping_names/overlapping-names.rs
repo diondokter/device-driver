@@ -136,7 +136,7 @@ impl<I> Blah<I> {
     #[doc(alias = "Wheee")]
     pub fn wheee_dup_3(
         &mut self,
-    ) -> ::device_driver::BufferOperation<'_, Self, u8, ::device_driver::RW>
+    ) -> ::device_driver::BufferOperation<'_, Self, u8, ::device_driver::RW, ()>
     where
         I: ::device_driver::BufferInterfaceBase<AddressType = u8>,
     {
