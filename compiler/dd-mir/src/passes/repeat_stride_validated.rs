@@ -45,6 +45,14 @@ impl Pass for RepeatStrideValidated {
 
             // Collect the new strides
             if let Some(new_stride) = calculate_auto_stride(manifest, object_id)? {
+                if new_stride == 0 {
+                    diagnostics.add(ZeroStrideRepeat {
+                        stride: stride_span,
+                    });
+                    removals.insert(object_id);
+                    continue;
+                }
+
                 new_strides.insert(object_id, new_stride.with_span(stride_span));
             } else {
                 diagnostics.add(AutoStrideNotPossible {
