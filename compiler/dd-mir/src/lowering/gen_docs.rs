@@ -207,8 +207,9 @@ fn generate_shape_example<S: Shape>() -> Node {
             Repeat {
                 source: device_driver_parser::RepeatSource::Count(NonZero::new(8).unwrap())
                     .with_dummy_span(),
-                stride: device_driver_common::specifiers::Stride::Unspecified {
-                    insertion_span: Span::dummy(),
+                stride: device_driver_common::specifiers::Stride::Explicit {
+                    keyword: Span::dummy(),
+                    value: 4.with_dummy_span(),
                 },
             }
             .with_dummy_span()
