@@ -161,10 +161,10 @@ fn find_object_addresses<'m>(
             let repeat = object.repeat().cloned().unwrap_or(Repeat {
                 source: RepeatSource::Count(NonZero::new(1).unwrap()).with_dummy_span(),
                 stride: Stride::Explicit {
-                    keyword: Span::empty(),
+                    keyword: Span::dummy(),
                     value: 0.with_dummy_span(),
                 },
-                span: Span::empty(),
+                span: Span::dummy(),
             });
 
             let total_address_offsets = address_offsets.iter().sum::<i128>();

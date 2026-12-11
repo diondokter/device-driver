@@ -1015,7 +1015,7 @@ impl<'a> Object<'a> {
             Object::Enum(enum_value) => enum_value.short_properties_span,
             Object::Extern(extern_value) => extern_value.short_properties_span,
             Object::Field(field) => field.short_properties_span,
-            Object::EnumVariant(_) => Span::empty(),
+            Object::EnumVariant(_) => Span::dummy(),
         }
     }
 

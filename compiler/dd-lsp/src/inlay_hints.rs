@@ -208,7 +208,7 @@ fn enum_variant_hints(node: &Node, document: &Document) -> Option<Vec<InlayHint>
                     range: expression_range,
                     new_text: replacement_expression
                         // Empty AST should be fine here since none of the replacements are subnodes
-                        .print_formatted(&Ast::new(None, AstArena::default(), Span::empty()))
+                        .print_formatted(&Ast::new(None, AstArena::default(), Span::dummy()))
                         .to_string(),
                 }]
                 .into(),

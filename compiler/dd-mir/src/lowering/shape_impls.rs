@@ -47,14 +47,14 @@ pub(crate) fn ast_example() -> &'static AstExample {
                     short_properties: Vec::new(),
                     sub_nodes: Vec::new(),
                     body_span: None,
-                    span: Span::empty(),
+                    span: Span::dummy(),
                 });
 
                 (NodeType::from_str(nt).unwrap(), node)
             })
             .collect();
 
-        let ast = Ast::new(None, arena, Span::empty());
+        let ast = Ast::new(None, arena, Span::dummy());
 
         AstExample { ast, node_examples }
     });

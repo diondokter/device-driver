@@ -1607,7 +1607,7 @@ impl Diagnostic for AddressOverlap {
                                 .label("address 1 set here"),
                         )
                         .annotations(
-                            (!self.object_1_size.is_empty()).then_some(
+                            (!self.object_1_size.is_dummy()).then_some(
                                 AnnotationKind::Context
                                     .span(self.object_1_size.into())
                                     .label("size 1 set here"),
@@ -1628,7 +1628,7 @@ impl Diagnostic for AddressOverlap {
                                 .label("address 2 set here"),
                         )
                         .annotations(
-                            (!self.object_2_size.is_empty()).then_some(
+                            (!self.object_2_size.is_dummy()).then_some(
                                 AnnotationKind::Context
                                     .span(self.object_2_size.into())
                                     .label("size 2 set here"),
@@ -1686,7 +1686,7 @@ which in practice means the word-boundaries should always include those characte
             identifier::Error::InvalidCharacter {
                 byte_offset: offset,
                 invalid_char: character,
-            } if !self.identifier.is_empty() => AnnotationKind::Primary
+            } if !self.identifier.is_dummy() => AnnotationKind::Primary
                 .span(
                     self.identifier.start as usize + offset
                         ..self.identifier.start as usize + offset + character.len_utf8(),
@@ -2583,7 +2583,7 @@ impl Diagnostic for AutoStrideNotPossible {
                 .secondary_title("specify the stride manually")
                 .element(Snippet::source(source).path(path).patch(Patch::new(
                     self.insertion.into(),
-                    if self.insertion.len() == 0 {
+                    if self.insertion.is_empty() {
                         // There's no stride there yet, so add an extra space
                         " stride 4"
                     } else {

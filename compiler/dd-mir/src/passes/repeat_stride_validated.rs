@@ -64,7 +64,7 @@ impl Pass for RepeatStrideValidated {
                 .unwrap()
                 .stride = Stride::Explicit {
                 value,
-                keyword: Span::empty(),
+                keyword: Span::dummy(),
             }
         }
 

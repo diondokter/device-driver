@@ -709,7 +709,7 @@ impl Ident {
     pub const fn new_no_span(val: Istr) -> Self {
         Self {
             val,
-            span: Span::empty(),
+            span: Span::dummy(),
         }
     }
 
@@ -1094,7 +1094,7 @@ pub fn node<'tokens, 'src: 'tokens>()
                         properties,
                         short_properties: expressions,
                         sub_nodes,
-                        body_span: if body_span.is_empty() {
+                        body_span: if body_span.is_dummy() {
                             None
                         } else {
                             Some(body_span)

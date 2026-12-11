@@ -128,7 +128,7 @@ impl Diagnostic for Timings {
     }
 
     fn primary_span(&self) -> Span {
-        Span::empty()
+        Span::dummy()
     }
 
     fn title(&self) -> std::borrow::Cow<'static, str> {

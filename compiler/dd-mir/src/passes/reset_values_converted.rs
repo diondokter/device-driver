@@ -158,7 +158,7 @@ mod tests {
                 2,
                 ByteOrder::LE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             Some(ResetValue::Array(vec![0x34, 0x12]).with_dummy_span())
         );
@@ -172,7 +172,7 @@ mod tests {
                 2,
                 ByteOrder::BE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             Some(ResetValue::Array(vec![0x12, 0x34]).with_dummy_span())
         );
@@ -189,7 +189,7 @@ mod tests {
                 1,
                 ByteOrder::LE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             None
         );
@@ -204,7 +204,7 @@ mod tests {
                 1,
                 ByteOrder::BE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             None
         );
@@ -221,7 +221,7 @@ mod tests {
                 2,
                 ByteOrder::LE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             Some(ResetValue::Array(vec![0x12, 0x34]).with_dummy_span())
         );
@@ -237,7 +237,7 @@ mod tests {
                 2,
                 ByteOrder::LE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             None
         );
@@ -251,7 +251,7 @@ mod tests {
                 2,
                 ByteOrder::LE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             None
         );

@@ -86,9 +86,9 @@ pub fn find_min_max_addresses<'m>(
                 source: RepeatSource::Count(NonZero::new(1).unwrap()).with_dummy_span(),
                 stride: device_driver_common::specifiers::Stride::Explicit {
                     value: 0.with_dummy_span(),
-                    keyword: Span::empty(),
+                    keyword: Span::dummy(),
                 },
-                span: Span::empty(),
+                span: Span::dummy(),
             });
 
             let total_address_offsets = address_offsets.iter().sum::<i128>();

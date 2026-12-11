@@ -115,10 +115,10 @@ pub fn convert(source: &str, sub_format: DeviceDriverV1Format) -> Result<String,
             })
             .collect::<Result<Vec<_>, _>>()?,
         body_span: None,
-        span: Span::empty(),
+        span: Span::dummy(),
     };
 
-    Ok(ddsl_root.to_string_formatted(&Ast::new(None, arena, Span::empty())))
+    Ok(ddsl_root.to_string_formatted(&Ast::new(None, arena, Span::dummy())))
 }
 
 fn convert_integer(value: V1Integer) -> Integer {
@@ -369,7 +369,7 @@ fn convert_register(
         .collect(),
         sub_nodes: Vec::new(),
         body_span: None,
-        span: Span::empty(),
+        span: Span::dummy(),
     };
     Ok(arena.alloc_node(node))
 }
@@ -474,7 +474,7 @@ fn convert_command(
         .collect(),
         sub_nodes: Vec::new(),
         body_span: None,
-        span: Span::empty(),
+        span: Span::dummy(),
     };
     Ok(arena.alloc_node(node))
 }
@@ -543,7 +543,7 @@ fn convert_fieldset(
             })
             .collect::<Result<Vec<_>, _>>()?,
         body_span: None,
-        span: Span::empty(),
+        span: Span::dummy(),
     };
     Ok(arena.alloc_node(node))
 }
@@ -603,7 +603,7 @@ fn convert_field(field: &Field, arena: &mut AstArena) -> Result<NodeId, DynError
         properties: Vec::new(),
         sub_nodes: Vec::new(),
         body_span: None,
-        span: Span::empty(),
+        span: Span::dummy(),
     };
     Ok(arena.alloc_node(node))
 }
@@ -643,7 +643,7 @@ fn convert_buffer(buffer: &Buffer, arena: &mut AstArena) -> Result<NodeId, DynEr
         .collect(),
         sub_nodes: Vec::new(),
         body_span: None,
-        span: Span::empty(),
+        span: Span::dummy(),
     }))
 }
 
@@ -684,7 +684,7 @@ fn convert_block(
             })
             .collect::<Result<Vec<_>, _>>()?,
         body_span: None,
-        span: Span::empty(),
+        span: Span::dummy(),
     };
     Ok(arena.alloc_node(node))
 }
@@ -700,7 +700,7 @@ fn convert_repeat(repeat: V1Repeat) -> Result<Repeat, DynError> {
         .with_dummy_span(),
         stride: Stride::Explicit {
             value: (repeat.stride as i128).with_dummy_span(),
-            keyword: Span::empty(),
+            keyword: Span::dummy(),
         },
     })
 }
@@ -778,6 +778,6 @@ fn convert_enum(enum_value: &Enum, arena: &mut AstArena) -> NodeId {
             .collect(),
         sub_nodes: Vec::new(),
         body_span: None,
-        span: Span::empty(),
+        span: Span::dummy(),
     })
 }

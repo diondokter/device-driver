@@ -500,7 +500,7 @@ fn parse_node_to_shape<S: Shape>(
             possible_properties.remove(possible_properties.element_offset(property_info).unwrap());
         }
     }
-    if target.short_properties_span().is_empty() {
+    if target.short_properties_span().is_dummy() {
         *target.short_properties_span() = node
             .repeat
             .map(|r| r.span)
