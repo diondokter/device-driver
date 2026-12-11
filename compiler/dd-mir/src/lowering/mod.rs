@@ -244,7 +244,7 @@ fn parse_node_to_shape<S: Shape>(
                     }
                 }
                 .with_span(node_repeat.source.span),
-                stride: (node_repeat.stride.value as i128).with_span(node_repeat.stride.span),
+                stride: node_repeat.stride,
                 span: node_repeat.span,
             })
         }
@@ -500,7 +500,7 @@ fn parse_node_to_shape<S: Shape>(
             possible_properties.remove(possible_properties.element_offset(property_info).unwrap());
         }
     }
-    if target.short_properties_span().is_empty() {
+    if target.short_properties_span().is_dummy() {
         *target.short_properties_span() = node
             .repeat
             .map(|r| r.span)

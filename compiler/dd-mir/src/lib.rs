@@ -51,7 +51,7 @@ pub fn lower_ast(
 
 /// Returns None if device has no objects that pass the filter
 ///
-/// This assumes [passes::Assumption::RepeatStrideNonZero], [passes::Assumption::NamesUnique] & [passes::Assumption::RepeatEnumRefValid]
+/// This assumes [passes::Assumption::RepeatStrideValid], [passes::Assumption::NamesUnique] & [passes::Assumption::RepeatEnumRefValid]
 pub fn find_min_max_addresses<'m>(
     manifest: &'m Manifest,
     device: &'m Device,
@@ -84,8 +84,11 @@ pub fn find_min_max_addresses<'m>(
         if let Some(address) = object.address() {
             let repeat = object.repeat().cloned().unwrap_or(Repeat {
                 source: RepeatSource::Count(NonZero::new(1).unwrap()).with_dummy_span(),
-                stride: 0.with_dummy_span(),
-                span: Span::empty(),
+                stride: device_driver_common::specifiers::Stride::Explicit {
+                    value: 0.with_dummy_span(),
+                    keyword: Span::dummy(),
+                },
+                span: Span::dummy(),
             });
 
             let total_address_offsets = address_offsets.iter().sum::<i128>();
@@ -94,7 +97,8 @@ pub fn find_min_max_addresses<'m>(
                 RepeatSource::Count(count) => {
                     let count_0_address = total_address_offsets + address.value;
                     let count_max_address = count_0_address
-                        + (i128::from(count.get().saturating_sub(1)) * repeat.stride.value);
+                        + (i128::from(count.get().saturating_sub(1))
+                            * repeat.stride.as_explicit().unwrap().value);
                     let min_address = count_0_address.min(count_max_address);
                     let max_address = count_0_address.max(count_max_address);
 
@@ -120,7 +124,7 @@ pub fn find_min_max_addresses<'m>(
                     {
                         let address = total_address_offsets
                             + address.value
-                            + (discriminant * repeat.stride.value);
+                            + (discriminant * repeat.stride.as_explicit().unwrap().value);
                         if address < min_address_found {
                             min_address_found = address;
                             min_obj_found = Some(object);

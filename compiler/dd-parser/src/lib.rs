@@ -12,7 +12,7 @@ use chumsky::{
 use device_driver_common::{
     interner::{Istr, StrExt},
     span::{Span, SpanExt, Spanned},
-    specifiers::{Access, AddressMode, BaseType, ByteOrder, Integer},
+    specifiers::{Access, AddressMode, BaseType, ByteOrder, Integer, Stride},
 };
 use device_driver_diagnostics::{Diagnostics, errors::ParsingError};
 use device_driver_lexer::{
@@ -185,7 +185,13 @@ impl Node {
         write!(f, "{indentation}{} {}", self.node_type.val, self.name.val)?;
 
         if let Some(repeat) = self.repeat {
-            write!(f, "[{} stride {}]", repeat.source, repeat.stride)?;
+            match repeat.stride {
+                Stride::Explicit { value, .. } => {
+                    write!(f, "[{} stride {}]", repeat.source, value)?
+                }
+                Stride::Auto { .. } => write!(f, "[{} stride _]", repeat.source)?,
+                Stride::Unspecified { .. } => write!(f, "[{}]", repeat.source)?,
+            }
         }
 
         for expression in self.short_properties.iter() {
@@ -621,7 +627,7 @@ impl SemanticTokenObject for Expression {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Repeat {
     pub source: Spanned<RepeatSource>,
-    pub stride: Spanned<i32>,
+    pub stride: Stride,
 }
 
 impl SemanticTokenObject for Repeat {
@@ -630,11 +636,24 @@ impl SemanticTokenObject for Repeat {
     fn to_tokens_in(&self, ctx: &Self::Context, tokens: &mut Vec<SemanticToken<'_>>) {
         tokens.push(Token::BracketOpen.without_semantics());
         self.source.to_tokens_in(ctx, tokens);
-        tokens.push(Token::Stride.with_semantics(TokenType::Keyword, &[TokenModifier::Expression]));
-        tokens.push(
-            Token::Num(self.stride.to_string().intern().as_str())
-                .with_semantics(TokenType::Number, &[]),
-        );
+        match self.stride {
+            Stride::Explicit { value, .. } => {
+                tokens.push(
+                    Token::Stride.with_semantics(TokenType::Keyword, &[TokenModifier::Expression]),
+                );
+                tokens.push(
+                    Token::Num(value.to_string().intern().as_str())
+                        .with_semantics(TokenType::Number, &[]),
+                );
+            }
+            Stride::Auto { .. } => {
+                tokens.push(
+                    Token::Stride.with_semantics(TokenType::Keyword, &[TokenModifier::Expression]),
+                );
+                tokens.push(Token::Underscore.with_semantics(TokenType::Operator, &[]));
+            }
+            Stride::Unspecified { .. } => {}
+        }
         tokens.push(Token::BracketClose.without_semantics());
     }
 }
@@ -690,7 +709,7 @@ impl Ident {
     pub const fn new_no_span(val: Istr) -> Self {
         Self {
             val,
-            span: Span::empty(),
+            span: Span::dummy(),
         }
     }
 
@@ -881,10 +900,34 @@ pub fn repeat<'tokens, 'src: 'tokens>()
     .map_with(|repeat_source, extra| repeat_source.with_span(extra.span()))
     .then(
         just(Token::Stride)
-            .ignore_then(num::<i32>().map_with(|num, extra| num.with_span(extra.span()))),
+            .map_with(|_, extra| extra.span())
+            .then(
+                num::<i32>()
+                    .map_with(|num, extra| Some(num as i128).with_span(extra.span()))
+                    .or(just(Token::Underscore).map_with(|_, extra| None.with_span(extra.span()))),
+            )
+            .map(|(keyword, value)| match value.value {
+                Some(num) => Stride::Explicit {
+                    keyword,
+                    value: num.with_span(value.span),
+                },
+                None => Stride::Auto {
+                    keyword,
+                    underscore: value.span,
+                },
+            })
+            .or_not(),
     )
     .delimited_by(just(Token::BracketOpen), just(Token::BracketClose))
-    .map_with(|(source, stride), extra| Repeat { source, stride }.spanned(extra.span()))
+    .map_with(|(source, stride), extra| {
+        Repeat {
+            source,
+            stride: stride.unwrap_or(Stride::Unspecified {
+                insertion_span: source.span.collapse_to_end(),
+            }),
+        }
+        .spanned(extra.span())
+    })
     .labelled("repeat")
 }
 
@@ -1051,7 +1094,7 @@ pub fn node<'tokens, 'src: 'tokens>()
                         properties,
                         short_properties: expressions,
                         sub_nodes,
-                        body_span: if body_span.is_empty() {
+                        body_span: if body_span.is_dummy() {
                             None
                         } else {
                             Some(body_span)

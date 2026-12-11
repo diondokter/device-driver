@@ -5,7 +5,7 @@ use std::{
 
 use device_driver_common::{
     span::{Span, SpanExt, Spanned},
-    specifiers::{AddressMode, Repeat, RepeatSource},
+    specifiers::{AddressMode, Repeat, RepeatSource, Stride},
 };
 
 use crate::{
@@ -19,7 +19,7 @@ pub struct AddressesNonOverlapping;
 
 impl Pass for AddressesNonOverlapping {
     const ASSUMPTIONS_MADE: &[Assumption] = &[
-        Assumption::RepeatStrideNonZero,
+        Assumption::RepeatStrideValid,
         Assumption::RepeatEnumRefValid,
         Assumption::NamesUnique,
         Assumption::FieldsetRefsValid,
@@ -160,20 +160,27 @@ fn find_object_addresses<'m>(
 
             let repeat = object.repeat().cloned().unwrap_or(Repeat {
                 source: RepeatSource::Count(NonZero::new(1).unwrap()).with_dummy_span(),
-                stride: 0.with_dummy_span(),
-                span: Span::empty(),
+                stride: Stride::Explicit {
+                    keyword: Span::dummy(),
+                    value: 0.with_dummy_span(),
+                },
+                span: Span::dummy(),
             });
 
             let total_address_offsets = address_offsets.iter().sum::<i128>();
 
             // If the stride is 0, everything overlaps. We don't need infinite diagnostics about that,
             // so limit the elements we look at. Otherwise we could OOM
-            let max_elements = if repeat.stride == 0 { 5 } else { usize::MAX };
+            let max_elements = if repeat.stride.as_explicit().unwrap().value == 0 {
+                5
+            } else {
+                usize::MAX
+            };
 
             match repeat.source.value {
                 RepeatSource::Count(count) => {
                     for index in (0..i128::from(count.get())).take(max_elements) {
-                        let repeat_offset = index * repeat.stride.value;
+                        let repeat_offset = index * repeat.stride.as_explicit().unwrap().value;
                         let address_value = total_address_offsets + address.value + repeat_offset;
 
                         object_addresses.push(ObjectAddress {
@@ -196,7 +203,8 @@ fn find_object_addresses<'m>(
                         .iter_variants_with_discriminant(&manifest.enum_variants)
                         .take(max_elements)
                     {
-                        let repeat_offset = discriminant * repeat.stride.value;
+                        let repeat_offset =
+                            discriminant * repeat.stride.as_explicit().unwrap().value;
                         let address_value = total_address_offsets + address.value + repeat_offset;
 
                         object_addresses.push(ObjectAddress {

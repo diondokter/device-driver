@@ -206,7 +206,7 @@ fn try_get_address_hover(document: &Document, position: Position) -> Option<Hove
                 (
                     i.to_string(),
                     format!("{i:X}"),
-                    i as i128 * repeat.stride.value,
+                    i as i128 * repeat.stride.as_explicit().unwrap().value,
                 )
             })
             .collect(),
@@ -230,7 +230,7 @@ fn try_get_address_hover(document: &Document, position: Position) -> Option<Hove
                             .original()
                     ),
                     "".into(),
-                    val * repeat.stride.value,
+                    val * repeat.stride.as_explicit().unwrap().value,
                 )
             })
             .collect(),
@@ -271,7 +271,7 @@ fn try_get_field_address_hover(document: &Document, position: Position) -> Optio
                 (
                     i.to_string(),
                     format!("{i:X}"),
-                    i as i128 * repeat.stride.value,
+                    i as i128 * repeat.stride.as_explicit().unwrap().value,
                 )
             })
             .collect(),
@@ -295,7 +295,7 @@ fn try_get_field_address_hover(document: &Document, position: Position) -> Optio
                             .original()
                     ),
                     "".into(),
-                    val * repeat.stride.value,
+                    val * repeat.stride.as_explicit().unwrap().value,
                 )
             })
             .collect(),

@@ -315,7 +315,7 @@ impl<E: Error + Send> Diagnostic for E {
     }
 
     fn primary_span(&self) -> Span {
-        Span::empty()
+        Span::dummy()
     }
 
     fn title(&self) -> Cow<'static, str> {
@@ -336,7 +336,7 @@ impl Diagnostic for SimpleReport {
     }
 
     fn primary_span(&self) -> Span {
-        Span::empty()
+        Span::dummy()
     }
 
     fn title(&self) -> Cow<'static, str> {

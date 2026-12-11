@@ -2,7 +2,7 @@ use std::str::FromStr;
 
 use device_driver_common::{
     span::Span,
-    specifiers::{BaseType, NodeType},
+    specifiers::{BaseType, NodeType, Stride},
 };
 use device_driver_parser::{Ast, AstArena, Expression, Node};
 use tower_lsp_server::ls_types::{
@@ -20,6 +20,7 @@ pub fn get_hints(ast: &Ast, visible_span: Span, document: &Document) -> Vec<Inla
                 .into_iter()
                 .chain(auto_base_type_hint(node, document))
                 .chain(enum_variant_hints(node, document).into_iter().flatten())
+                .chain(auto_repeat_stride_hints(node, document))
         })
         .collect()
 }
@@ -208,7 +209,7 @@ fn enum_variant_hints(node: &Node, document: &Document) -> Option<Vec<InlayHint>
                     range: expression_range,
                     new_text: replacement_expression
                         // Empty AST should be fine here since none of the replacements are subnodes
-                        .print_formatted(&Ast::new(None, AstArena::default(), Span::empty()))
+                        .print_formatted(&Ast::new(None, AstArena::default(), Span::dummy()))
                         .to_string(),
                 }]
                 .into(),
@@ -221,4 +222,68 @@ fn enum_variant_hints(node: &Node, document: &Document) -> Option<Vec<InlayHint>
     }
 
     Some(hints)
+}
+
+fn auto_repeat_stride_hints(node: &Node, document: &Document) -> Option<InlayHint> {
+    let node_stride = node.repeat?.value.stride;
+
+    match node_stride {
+        Stride::Explicit { .. } => None,
+        Stride::Auto { underscore, .. } => {
+            let object_stride = document
+                .mir_manifest()
+                .objects()
+                .find(|object| object.span() == node.non_docs_span())?
+                .repeat()?
+                .stride;
+
+            let underscore_range = document.translate_span(underscore);
+            let explicit_value = object_stride.as_explicit().unwrap();
+
+            Some(InlayHint {
+                position: underscore_range.end,
+                label: InlayHintLabel::String(explicit_value.to_string()),
+                kind: Some(InlayHintKind::TYPE),
+                text_edits: Some(
+                    [TextEdit {
+                        range: underscore_range,
+                        new_text: explicit_value.to_string(),
+                    }]
+                    .into(),
+                ),
+                tooltip: Some(InlayHintTooltip::String("Calculated value".into())),
+                padding_left: Some(true),
+                padding_right: None,
+                data: None,
+            })
+        }
+        Stride::Unspecified { insertion_span } => {
+            let object_stride = document
+                .mir_manifest()
+                .objects()
+                .find(|object| object.span() == node.non_docs_span())?
+                .repeat()?
+                .stride;
+
+            let insertion_range = document.translate_span(insertion_span);
+            let explicit_value = object_stride.as_explicit().unwrap();
+
+            Some(InlayHint {
+                position: insertion_range.end,
+                label: InlayHintLabel::String(format!("stride {}", explicit_value)),
+                kind: Some(InlayHintKind::TYPE),
+                text_edits: Some(
+                    [TextEdit {
+                        range: insertion_range,
+                        new_text: format!(" stride {}", explicit_value),
+                    }]
+                    .into(),
+                ),
+                tooltip: Some(InlayHintTooltip::String("Calculated value".into())),
+                padding_left: Some(true),
+                padding_right: None,
+                data: None,
+            })
+        }
+    }
 }

@@ -46,6 +46,21 @@ For example, if the interface implements the register interface trait, then regi
 
 So if you find something is not able to be called, check the trait implementations of your interface.
 
+## Repeats
+
+When an object is repeated, you must use the `at` variants of the operation functions.
+
+For example:
+```rust
+// Dispatch the command at index 5
+device.my_command().dispatch_at(5)?;
+// Read the register at index B
+device.my_register().read_at_async(MyEnum::B).await?;
+```
+
+> [!NOTE]
+> Due to how the types work out, repeated buffers do not implement the embedded-io traits
+
 ## Bulk operations
 
 Bulk operations are available for registers when the [`register-address-mode`](./language-manifest.md#register-address-mode) is set.

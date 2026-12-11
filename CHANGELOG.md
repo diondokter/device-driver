@@ -10,6 +10,14 @@
 - Fixed panic in LSP hover when a conversion type is not defined inline
 - Added field length and fieldset size bits to LSP hover
 - Add repeats to buffers
+- Specifying strides on repeats is now often optional.  
+  These syntaxes are now legal (and mean the same thing): `[2 stride _]` or `[2]`.  
+  When stride is not specified, the stride will be calculated as follows:
+  - Register, if address mode is `indexed`: 1
+  - Register, if address mode is `mapped`: size of fieldset
+  - Command & buffer: 1
+  - field: size of field
+  - Registers (without address mode set) or blocks don't support auto strides
 
 ### 2.2.0 (21-10-26)
 

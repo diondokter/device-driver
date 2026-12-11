@@ -15,7 +15,7 @@ use crate::{
         field_conversion_valid::FieldConversionValid, field_set_refs_valid::FieldsetRefsValid,
         local_namespaces_assigned::LocalNamespacesAssigned, names_checked::NamesChecked,
         names_unique::NamesUnique, repeat_math_checked::RepeatMathChecked,
-        repeat_zero_stride_rejected::RepeatZeroStrideRejected,
+        repeat_stride_validated::RepeatStrideValidated,
         reserved_names_checked::ReservedNamesChecked, reset_values_converted::ResetValuesConverted,
     },
 };
@@ -41,7 +41,7 @@ mod local_namespaces_assigned;
 mod names_checked;
 mod names_unique;
 mod repeat_math_checked;
-mod repeat_zero_stride_rejected;
+mod repeat_stride_validated;
 mod reserved_names_checked;
 mod reset_values_converted;
 
@@ -59,7 +59,7 @@ fn get_default_passes() -> [PassInfo; 22] {
         PassInfo::get::<AccessSet>(),
         PassInfo::get::<NamesUnique>(),
         PassInfo::get::<FieldsetRefsValid>(),
-        PassInfo::get::<RepeatZeroStrideRejected>(),
+        PassInfo::get::<RepeatStrideValidated>(),
         PassInfo::get::<RepeatMathChecked>(),
         PassInfo::get::<FieldConversionValid>(),
         PassInfo::get::<ByteOrderSpecified>(),
@@ -125,7 +125,8 @@ pub(crate) enum Assumption {
     ExternBaseTypesSpecified,
     EnumBaseTypesSpecified,
     AddressTypesSpecified,
-    RepeatStrideNonZero,
+    /// Repeat stride is set to explicit and is nonzero
+    RepeatStrideValid,
     ByteOrderSpecified,
     RepeatEnumRefValid,
     NamesUnique,
@@ -146,7 +147,7 @@ impl Assumption {
         Assumption::ExternBaseTypesSpecified,
         Assumption::EnumBaseTypesSpecified,
         Assumption::AddressTypesSpecified,
-        Assumption::RepeatStrideNonZero,
+        Assumption::RepeatStrideValid,
         Assumption::ByteOrderSpecified,
         Assumption::RepeatEnumRefValid,
         Assumption::NamesUnique,
