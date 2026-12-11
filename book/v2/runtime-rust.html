@@ -1,4 +1,4 @@
-<!doctype html><html lang=en class="light sidebar-visible" dir=ltr><head><meta charset=UTF-8><title>Rust - device-driver-book</title><meta name=description content><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content=#ffffff><link rel=icon href=../favicon-de23e50b.svg><link rel="shortcut icon" href=../favicon-8114d1fc.png><link rel=stylesheet href=../css/variables-8adf115d.css><link rel=stylesheet href=../css/general-e96d0476.css><link rel=stylesheet href=../css/chrome-d279d366.css><link rel=stylesheet href=../css/print-9e4910d8.css media=print><link rel=stylesheet href=../fonts/fonts-9644e21d.css><link rel=stylesheet id=mdbook-highlight-css href=../highlight-493f70e1.css><link rel=stylesheet id=mdbook-tomorrow-night-css href=../tomorrow-night-4c0ae647.css><link rel=stylesheet id=mdbook-ayu-highlight-css href=../ayu-highlight-3fdfc3ac.css><script>const path_to_root="../",default_light_theme="light",default_dark_theme="navy";window.path_to_searchindex_js="../searchindex-869101ba.js";</script><script src=../toc-3f8de81c.js></script></head><body>
+<!doctype html><html lang=en class="light sidebar-visible" dir=ltr><head><meta charset=UTF-8><title>Rust - device-driver-book</title><meta name=description content><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content=#ffffff><link rel=icon href=../favicon-de23e50b.svg><link rel="shortcut icon" href=../favicon-8114d1fc.png><link rel=stylesheet href=../css/variables-8adf115d.css><link rel=stylesheet href=../css/general-e96d0476.css><link rel=stylesheet href=../css/chrome-d279d366.css><link rel=stylesheet href=../css/print-9e4910d8.css media=print><link rel=stylesheet href=../fonts/fonts-9644e21d.css><link rel=stylesheet id=mdbook-highlight-css href=../highlight-493f70e1.css><link rel=stylesheet id=mdbook-tomorrow-night-css href=../tomorrow-night-4c0ae647.css><link rel=stylesheet id=mdbook-ayu-highlight-css href=../ayu-highlight-3fdfc3ac.css><script>const path_to_root="../",default_light_theme="light",default_dark_theme="navy";window.path_to_searchindex_js="../searchindex-31ce2103.js";</script><script src=../toc-3f8de81c.js></script></head><body>
     <div id=mdbook-help-container>
         <div id=mdbook-help-popup>
             <h2 class=mdbook-help-title>Keyboard shortcuts</h2>
@@ -121,6 +121,17 @@ device.foo_register().read()?;</code></pre>
 <p>There are different traits for each of the operation types.</p>
 <p>For example, if the interface implements the register interface trait, then register operations can read and write. But only the blocking functions will work. For async functions there’s the async register interface trait.</p>
 <p>So if you find something is not able to be called, check the trait implementations of your interface.</p>
+<h2 id=repeats><a class=header href=#repeats>Repeats</a></h2>
+<p>When an object is repeated, you must use the <code>at</code> variants of the operation functions.</p>
+<p>For example:</p>
+<pre><code class=language-rust>// Dispatch the command at index 5
+device.my_command().dispatch_at(5)?;
+// Read the register at index B
+device.my_register().read_at_async(MyEnum::B).await?;</code></pre>
+<blockquote class="blockquote-tag blockquote-tag-note">
+<p class=blockquote-tag-title><svg viewbox="0 0 16 16" width=18 height=18><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+<p>Due to how the types work out, repeated buffers do not implement the embedded-io traits</p>
+</blockquote>
 <h2 id=bulk-operations><a class=header href=#bulk-operations>Bulk operations</a></h2>
 <p>Bulk operations are available for registers when the <a href=./language-manifest.html#register-address-mode><code>register-address-mode</code></a> is set.</p>
 <p>When available, bulk operations must be planned. Start a bulk operation by calling one of the multi-functions on the device (or any block):</p>

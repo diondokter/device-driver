@@ -1,4 +1,4 @@
-<!doctype html><html lang=en class="light sidebar-visible" dir=ltr><head><meta charset=UTF-8><title>device-driver-book</title><meta name=robots content=noindex><meta name=description content><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content=#ffffff><link rel=icon href=favicon-de23e50b.svg><link rel="shortcut icon" href=favicon-8114d1fc.png><link rel=stylesheet href=css/variables-8adf115d.css><link rel=stylesheet href=css/general-e96d0476.css><link rel=stylesheet href=css/chrome-d279d366.css><link rel=stylesheet href=css/print-9e4910d8.css media=print><link rel=stylesheet href=fonts/fonts-9644e21d.css><link rel=stylesheet id=mdbook-highlight-css href=highlight-493f70e1.css><link rel=stylesheet id=mdbook-tomorrow-night-css href=tomorrow-night-4c0ae647.css><link rel=stylesheet id=mdbook-ayu-highlight-css href=ayu-highlight-3fdfc3ac.css><script>const path_to_root="",default_light_theme="light",default_dark_theme="navy";window.path_to_searchindex_js="searchindex-869101ba.js";</script><script src=toc-3f8de81c.js></script></head><body>
+<!doctype html><html lang=en class="light sidebar-visible" dir=ltr><head><meta charset=UTF-8><title>device-driver-book</title><meta name=robots content=noindex><meta name=description content><meta name=viewport content="width=device-width,initial-scale=1"><meta name=theme-color content=#ffffff><link rel=icon href=favicon-de23e50b.svg><link rel="shortcut icon" href=favicon-8114d1fc.png><link rel=stylesheet href=css/variables-8adf115d.css><link rel=stylesheet href=css/general-e96d0476.css><link rel=stylesheet href=css/chrome-d279d366.css><link rel=stylesheet href=css/print-9e4910d8.css media=print><link rel=stylesheet href=fonts/fonts-9644e21d.css><link rel=stylesheet id=mdbook-highlight-css href=highlight-493f70e1.css><link rel=stylesheet id=mdbook-tomorrow-night-css href=tomorrow-night-4c0ae647.css><link rel=stylesheet id=mdbook-ayu-highlight-css href=ayu-highlight-3fdfc3ac.css><script>const path_to_root="",default_light_theme="light",default_dark_theme="navy";window.path_to_searchindex_js="searchindex-31ce2103.js";</script><script src=toc-3f8de81c.js></script></head><body>
     <div id=mdbook-help-container>
         <div id=mdbook-help-popup>
             <h2 class=mdbook-help-title>Keyboard shortcuts</h2>
@@ -1094,7 +1094,7 @@ From here you can extend your driver as you like. Setting each register every ti
 It consists of only a few building blocks: Nodes, properties and expressions.</p>
 <h2 id=node><a class=header href=#node>Node</a></h2>
 <p>The <a href=#node-1>node</a> is the foundation. A ddsl file must have one root node and everything else must be defined in it. A node defines an object and in many cases these terms are interchangeable. (It’s a node in the AST and an object in the MIR)</p>
-<p>Nodes have a node type and a name. Additionally a node may have a <a href=#repeat>repeat</a> specifier, <a href=#simple-expression>‘short’ properties</a> and a <a href=#type-specifier>type specifier</a> outside of the node body and <a href=#property>‘long’ properties</a> and subnodes in the <a href=#node-body>node body</a>.</p>
+<p>Nodes have a node type and a name. Additionally a node may have a <a href=#repeats-1>repeat</a> specifier, <a href=#simple-expression>‘short’ properties</a> and a <a href=#type-specifier>type specifier</a> outside of the node body and <a href=#property>‘long’ properties</a> and subnodes in the <a href=#node-body>node body</a>.</p>
 <pre><code class=language-ddsl>type name[repeat] &lt;expressions> -> &lt;type specifier> {
     // Inside the curly's is the node body
 
@@ -1178,6 +1178,56 @@ field bar 1,
 </li>
 </ul>
 <p>There is no formatter yet to do this for you.</p>
+<h2 id=repeats-1><a class=header href=#repeats-1>Repeats</a></h2>
+<p>Some object can be repeated, namely:</p>
+<ul>
+<li>Blocks</li>
+<li>Registers</li>
+<li>Commands</li>
+<li>Buffers</li>
+<li>Fields</li>
+</ul>
+<p>With a repeat, you specify that the exact same object exists multiple times at different addresses.</p>
+<p>Example:</p>
+<pre><code class=language-ddsl>buffer foo[3 stride 2] {
+    address: 10,
+}
+</code></pre>
+<p>Here we’ve specified a buffer <code>foo</code>, that’s repeated 3 times with a stride of 2.
+This means we’ve got these addresses for <code>foo</code>:</p>
+<ul>
+<li><code>foo[0]</code> = 10</li>
+<li><code>foo[1]</code> = 12</li>
+<li><code>foo[2]</code> = 14</li>
+</ul>
+<p>The address calculation is as follows: <code>address = base_address + (index * stride)</code>.
+The stride may be negative, but it may not be zero.</p>
+<p>Instead of specifying a repeat count, you may also use an enum:</p>
+<pre><code class=language-ddsl>enum Bar {
+    A: 2,
+    B: 3,
+},
+
+buffer foo[Bar stride 2] {
+    address: 10,
+}
+</code></pre>
+<p>The calculation is still the same, which leads us to these addresses for <code>foo</code>:</p>
+<ul>
+<li><code>foo[A]</code> = 14</li>
+<li><code>foo[B]</code> = 16</li>
+</ul>
+<p>In many cases you can omit the stride specification. When you do, the stride will be calculated from context.
+These are equivalent: <code>[3 stride _]</code> & <code>[3]</code>.</p>
+<p>The auto stride will be calculated as follows:</p>
+<ul>
+<li>Register, if address mode is <code>indexed</code>: 1</li>
+<li>Register, if address mode is <code>mapped</code>: size of fieldset</li>
+<li>Command & buffer: 1</li>
+<li>field: size of field</li>
+<li>Registers (without address mode set) or blocks don’t support auto strides</li>
+</ul>
+<p>See the exact syntax rules <a href=#repeat>here</a>.</p>
 <div style=break-before:page;page-break-before:always></div>
 <h1 id=tokens--ast><a class=header href=#tokens--ast>Tokens & AST</a></h1>
 <p>The language is first lexed into tokens, out of which an abstract syntax tree (AST) is parsed.</p>
@@ -1251,12 +1301,17 @@ More about that can be found in the reference chapters for those node types as t
 <h3 id=repeat><a class=header href=#repeat>Repeat</a></h3>
 <p><label class=checkbox-label><input class=checkbox-img type=checkbox><img src=gen-docs/parser/repeat.svg alt=repeat><span class=img-wrapper><img src=gen-docs/parser/repeat.svg alt=repeat></span></label></p>
 <pre><code>(BracketOpen ((Num&lt;NonZero&lt;u32>>
-  | Ident) (Stride Num&lt;i32>))) BracketClose
+  | Ident) [ Stride (Num&lt;i32>
+  | Underscore) ])) BracketClose
 </code></pre>
 <p>Examples:</p>
 <pre><code class=language-ddsl>[4 stride 2]
+[4 stride _]
+[4]
 </code></pre>
 <pre><code class=language-ddsl>[Foo stride 2]
+[Foo stride _]
+[Foo]
 </code></pre>
 <h3 id=simple-expression><a class=header href=#simple-expression>Simple-expression</a></h3>
 <p><label class=checkbox-label><input class=checkbox-img type=checkbox><img src=gen-docs/parser/simple-expression.svg alt=simple-expression><span class=img-wrapper><img src=gen-docs/parser/simple-expression.svg alt=simple-expression></span></label></p>
@@ -2476,6 +2531,17 @@ device.foo_register().read()?;</code></pre>
 <p>There are different traits for each of the operation types.</p>
 <p>For example, if the interface implements the register interface trait, then register operations can read and write. But only the blocking functions will work. For async functions there’s the async register interface trait.</p>
 <p>So if you find something is not able to be called, check the trait implementations of your interface.</p>
+<h2 id=repeats-2><a class=header href=#repeats-2>Repeats</a></h2>
+<p>When an object is repeated, you must use the <code>at</code> variants of the operation functions.</p>
+<p>For example:</p>
+<pre><code class=language-rust>// Dispatch the command at index 5
+device.my_command().dispatch_at(5)?;
+// Read the register at index B
+device.my_register().read_at_async(MyEnum::B).await?;</code></pre>
+<blockquote class="blockquote-tag blockquote-tag-note">
+<p class=blockquote-tag-title><svg viewbox="0 0 16 16" width=18 height=18><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+<p>Due to how the types work out, repeated buffers do not implement the embedded-io traits</p>
+</blockquote>
 <h2 id=bulk-operations><a class=header href=#bulk-operations>Bulk operations</a></h2>
 <p>Bulk operations are available for registers when the <a href=#register-address-mode><code>register-address-mode</code></a> is set.</p>
 <p>When available, bulk operations must be planned. Start a bulk operation by calling one of the multi-functions on the device (or any block):</p>
