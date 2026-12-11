@@ -1,4 +1,6 @@
 device Repeats {
+    register-address-type: u8,
+
     block foo[too_big stride 1] {
         address-offset: 0,
     },
