@@ -2559,6 +2559,52 @@ impl Diagnostic for ZeroStrideRepeat {
 }
 
 #[derive(Debug)]
+pub struct AutoStrideNotPossible {
+    pub stride: Span,
+    pub insertion: Span,
+}
+
+impl Diagnostic for AutoStrideNotPossible {
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+
+    fn as_report<'a>(&'a self, source: &'a str, path: &'a str) -> Vec<Group<'a>> {
+        const INFO_TEXT: &str = "strides cannot be calculated for blocks and for registers if the register-address-mode is not set";
+
+        [
+            self.title_snippet()
+                .element(Snippet::source(source).path(path).annotation(
+                AnnotationKind::Primary.span(self.stride.into()).label(
+                    "stride is unspecified and must be calculated, but that's not possible here",
+                ),
+            )),
+            Level::HELP
+                .secondary_title("specify the stride manually")
+                .element(Snippet::source(source).path(path).patch(Patch::new(
+                    self.insertion.into(),
+                    if self.insertion.len() == 0 {
+                        // There's no stride there yet, so add an extra space
+                        " stride 4"
+                    } else {
+                        "stride 4"
+                    },
+                ))),
+            Group::with_title(Level::INFO.secondary_title(INFO_TEXT)),
+        ]
+        .to_vec()
+    }
+
+    fn primary_span(&self) -> Span {
+        self.stride
+    }
+
+    fn title(&self) -> Cow<'static, str> {
+        "repeat stride could not be calculated".into()
+    }
+}
+
+#[derive(Debug)]
 pub struct ReservedOperationNameUsed {
     pub name: Span,
     pub operation_name: String,

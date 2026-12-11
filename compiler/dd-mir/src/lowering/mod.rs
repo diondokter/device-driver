@@ -244,7 +244,7 @@ fn parse_node_to_shape<S: Shape>(
                     }
                 }
                 .with_span(node_repeat.source.span),
-                stride: (node_repeat.stride.value as i128).with_span(node_repeat.stride.span),
+                stride: node_repeat.stride,
                 span: node_repeat.span,
             })
         }

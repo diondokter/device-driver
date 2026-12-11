@@ -15,7 +15,7 @@ pub struct AddressTypesBigEnough;
 impl Pass for AddressTypesBigEnough {
     const ASSUMPTIONS_MADE: &[Assumption] = &[
         Assumption::AddressTypesSpecified,
-        Assumption::RepeatStrideNonZero,
+        Assumption::RepeatStrideValid,
         Assumption::NamesUnique,
         Assumption::RepeatEnumRefValid,
         Assumption::RepeatMathChecked,

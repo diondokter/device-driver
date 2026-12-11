@@ -445,7 +445,7 @@ fn repeat_to_method_kind(repeat: &Option<Repeat>, manifest: &mir::Manifest) -> l
             span: _,
         }) => lir::Repeat::Count {
             count: count.get(),
-            stride: stride.value,
+            stride: stride.as_explicit().unwrap().value,
         },
         Some(Repeat {
             source:
@@ -476,7 +476,7 @@ fn repeat_to_method_kind(repeat: &Option<Repeat>, manifest: &mir::Manifest) -> l
                             .clone()
                     })
                     .collect(),
-                stride: stride.value,
+                stride: stride.as_explicit().unwrap().value,
             }
         }
         None => lir::Repeat::None,

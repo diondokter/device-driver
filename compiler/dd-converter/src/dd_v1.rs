@@ -5,7 +5,7 @@ use dd_v1_convert_case::Boundary;
 use device_driver_common::{
     interner::StrExt,
     span::{Span, SpanExt},
-    specifiers::{Access, BaseType, ByteOrder, Integer},
+    specifiers::{Access, BaseType, ByteOrder, Integer, Stride},
 };
 use device_driver_diagnostics::{DynError, ResultExt};
 use device_driver_generation::mir::{
@@ -698,9 +698,10 @@ fn convert_repeat(repeat: V1Repeat) -> Result<Repeat, DynError> {
             .ok_or_else(|| DynError::new("converting repeat count"))?,
         )
         .with_dummy_span(),
-        stride: i32::try_from(repeat.stride)
-            .with_message(|| "converting repeat stride")?
-            .with_dummy_span(),
+        stride: Stride::Explicit {
+            value: (repeat.stride as i128).with_dummy_span(),
+            keyword: Span::empty(),
+        },
     })
 }
 

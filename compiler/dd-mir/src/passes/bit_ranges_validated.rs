@@ -16,7 +16,7 @@ pub struct BitRangesValidated;
 
 impl Pass for BitRangesValidated {
     const ASSUMPTIONS_MADE: &[Assumption] = &[
-        Assumption::RepeatStrideNonZero,
+        Assumption::RepeatStrideValid,
         Assumption::RepeatEnumRefValid,
         Assumption::NamesUnique,
         Assumption::LocalNamespacesAssigned,
@@ -137,7 +137,7 @@ fn get_repeat_iter(manifest: &Manifest, field: &Field) -> (Vec<i128>, bool) {
         match &repeat.source.value {
             RepeatSource::Count(count) => (
                 (0..i128::from(count.get()))
-                    .map(move |count| count * stride.value)
+                    .map(move |count| count * stride.as_explicit().unwrap().value)
                     .collect(),
                 true,
             ),
@@ -148,7 +148,9 @@ fn get_repeat_iter(manifest: &Manifest, field: &Field) -> (Vec<i128>, bool) {
                     .as_enum()
                     .expect("Checked in earlier pass")
                     .iter_variants_with_discriminant(&manifest.enum_variants)
-                    .map(move |(discriminant, _)| discriminant * stride.value)
+                    .map(move |(discriminant, _)| {
+                        discriminant * stride.as_explicit().unwrap().value
+                    })
                     .collect(),
                 true,
             ),

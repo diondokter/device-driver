@@ -3,6 +3,10 @@ device Repeats {
         address-offset: 0,
     },
 
+    block unspecified_block[2] {
+        address-offset: 0,
+    },
+
     enum too_big {
         JustOk: 0x7FFF_FFFF,
         TooBig: 0x8000_0000,
@@ -21,5 +25,13 @@ device Repeats {
 
     block quux[small stride 1000000000] {
         address-offset: 0,
+    },
+
+    register reg[5 stride _] {
+        address: 0,
+        access: RW,
+        fields: fieldset _ {
+            size-bytes: 0
+        },
     }
 }
