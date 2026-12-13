@@ -34,7 +34,7 @@ impl Pass for AccessSet {
                         diagnostics.add(UnspecifiedAccess {
                             object_name: val.name.span,
                             short_property: false,
-                            properties_span: val.properties_span,
+                            properties_span: val.node_info.properties_span,
                         });
                     }
                 }
@@ -45,7 +45,7 @@ impl Pass for AccessSet {
                         diagnostics.add(UnspecifiedAccess {
                             object_name: val.name.span,
                             short_property: false,
-                            properties_span: val.properties_span,
+                            properties_span: val.node_info.properties_span,
                         });
                     }
                 }
@@ -56,7 +56,7 @@ impl Pass for AccessSet {
                         diagnostics.add(UnspecifiedAccess {
                             object_name: val.name.span,
                             short_property: true,
-                            properties_span: Some(val.short_properties_span),
+                            properties_span: Some(val.node_info.short_properties_span),
                         });
                     }
                 }

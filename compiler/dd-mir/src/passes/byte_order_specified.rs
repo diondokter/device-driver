@@ -26,7 +26,7 @@ impl Pass for ByteOrderSpecified {
             if fs.size_bytes > 1 && fs.byte_order.is_none() && config.byte_order.is_none() {
                 diagnostics.add(UnspecifiedByteOrder {
                     fieldset_name: fs.name.span,
-                    properties_span: fs.properties_span,
+                    properties_span: fs.node_info.properties_span,
                 });
             }
 

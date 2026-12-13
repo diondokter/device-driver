@@ -17,7 +17,7 @@ fn try_get_identifier_hover(document: &Document, position: Position) -> Option<H
     let (_, identifier) = util::find_identifier_at_position(document, position)?;
 
     // Find the object we hover over
-    let target = document.mir_manifest().search_object(&identifier)?;
+    let target = document.mir_manifest().find_object(&identifier)?;
 
     let mut contents = Vec::new();
 
@@ -27,15 +27,15 @@ fn try_get_identifier_hover(document: &Document, position: Position) -> Option<H
         target.name().words_display()
     )));
 
-    let mut node_header_span = target.span();
-    if let Some(body_span) = target.body_span() {
+    let mut node_header_span = target.node_info().span;
+    if let Some(body_span) = target.node_info().body_span {
         // Don't show the body of the object
         node_header_span = node_header_span.until_start_of(body_span);
     }
     if let Some(conversion) = target.type_conversion()
         && let TypeRef::Id(target_type_id) = conversion.type_ref.value
         && let Some(target_type) = document.mir_manifest().object(target_type_id)
-        && let Some(conversion_body_span) = target_type.body_span()
+        && let Some(conversion_body_span) = target_type.node_info().body_span
     {
         // We have a conversion type with a body. Let's not show that body either
         node_header_span = node_header_span.until_start_of(conversion_body_span);
@@ -79,7 +79,7 @@ fn try_get_identifier_hover(document: &Document, position: Position) -> Option<H
             }
             if let Some(fs) = document
                 .mir_manifest()
-                .search_fieldset(&register.field_set_ref)
+                .find_fieldset_by_ref(&register.field_set_ref)
             {
                 properties.push((
                     "fields",
@@ -106,7 +106,7 @@ fn try_get_identifier_hover(document: &Document, position: Position) -> Option<H
                 ),
             ));
             if let Some(fields_in) = command.field_set_ref_in.as_ref()
-                && let Some(fs_in) = document.mir_manifest().search_fieldset(fields_in)
+                && let Some(fs_in) = document.mir_manifest().find_fieldset_by_ref(fields_in)
             {
                 properties.push((
                     "fields in",
@@ -114,7 +114,7 @@ fn try_get_identifier_hover(document: &Document, position: Position) -> Option<H
                 ));
             }
             if let Some(fields_out) = command.field_set_ref_out.as_ref()
-                && let Some(fs_out) = document.mir_manifest().search_fieldset(fields_out)
+                && let Some(fs_out) = document.mir_manifest().find_fieldset_by_ref(fields_out)
             {
                 properties.push((
                     "fields out",
@@ -184,7 +184,7 @@ fn try_get_identifier_hover(document: &Document, position: Position) -> Option<H
 
     Some(Hover {
         contents: HoverContents::Array(contents),
-        range: Some(document.translate_span(target.span())),
+        range: Some(document.translate_span(target.node_info().span)),
     })
 }
 
@@ -212,7 +212,7 @@ fn try_get_address_hover(document: &Document, position: Position) -> Option<Hove
             .collect(),
         RepeatSource::Enum(identifier_ref) => document
             .mir_manifest()
-            .search_object(identifier_ref)
+            .find_object(identifier_ref)
             .unwrap()
             .as_enum()
             .unwrap()
@@ -249,7 +249,7 @@ fn try_get_address_hover(document: &Document, position: Position) -> Option<Hove
                 ))
                 .join("\n")
         ))),
-        range: Some(document.translate_span(target.span())),
+        range: Some(document.translate_span(target.node_info().span)),
     })
 }
 
@@ -277,7 +277,7 @@ fn try_get_field_address_hover(document: &Document, position: Position) -> Optio
             .collect(),
         RepeatSource::Enum(identifier_ref) => document
             .mir_manifest()
-            .search_object(identifier_ref)
+            .find_object(identifier_ref)
             .unwrap()
             .as_enum()
             .unwrap()
@@ -315,13 +315,13 @@ fn try_get_field_address_hover(document: &Document, position: Position) -> Optio
                 ))
                 .join("\n")
         ))),
-        range: Some(document.translate_span(target.span)),
+        range: Some(document.translate_span(target.node_info.span)),
     })
 }
 
 fn get_reset_fieldset_table(mir_manifest: &Manifest, register: &Register) -> String {
     let fieldset = mir_manifest
-        .search_fieldset(&register.field_set_ref)
+        .find_fieldset_by_ref(&register.field_set_ref)
         .unwrap();
     let reset_value = register
         .reset_value

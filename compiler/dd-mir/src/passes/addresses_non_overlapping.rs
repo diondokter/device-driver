@@ -146,7 +146,7 @@ fn find_object_addresses<'m>(
                 Some(AddressMode::Mapped)
             ) && let Object::Register(object) = object
             {
-                let Some(fs) = manifest.search_fieldset(&object.field_set_ref.value) else {
+                let Some(fs) = manifest.find_fieldset_by_ref(&object.field_set_ref.value) else {
                     return Err(DynError::new(format!(
                         "returned object for `{}` is none or not a fieldset, but it was safe to assume it would be",
                         object.field_set_ref
@@ -194,7 +194,7 @@ fn find_object_addresses<'m>(
                 }
                 RepeatSource::Enum(enum_name) => {
                     let enum_value = manifest
-                        .search_object(&enum_name)
+                        .find_object(&enum_name)
                         .expect("A mir pass checked this enum exists")
                         .as_enum()
                         .expect("A mir pass checked this is an enum");

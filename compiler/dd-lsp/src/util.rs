@@ -27,7 +27,7 @@ pub fn find_identifier_at_position(
     }
 
     for object in document.mir_manifest().objects() {
-        if !object.span().is_selected_at(offset) {
+        if !object.node_info().span.is_selected_at(offset) {
             continue;
         }
 

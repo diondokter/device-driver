@@ -3,14 +3,15 @@
 use std::str::FromStr;
 
 use device_driver_common::{interner::Istr, specifiers::NodeType};
-use device_driver_parser::Node;
+use device_driver_parser::NodeId;
 use tower_lsp_server::ls_types::{DocumentSymbol, SymbolKind};
 
 use crate::document::Document;
 
-pub fn get_node_symbol(node: &Node, document: &Document) -> DocumentSymbol {
+pub fn get_node_symbol(node_id: NodeId, document: &Document) -> DocumentSymbol {
     let ast = document.ast();
     let mir = document.mir_manifest();
+    let node = ast.node(node_id);
 
     let kind = node_type_symbol_kind(node.node_type.val);
 
@@ -29,7 +30,7 @@ pub fn get_node_symbol(node: &Node, document: &Document) -> DocumentSymbol {
         children: prop
             .expression
             .as_sub_node()
-            .map(|sub_node| vec![get_node_symbol(ast.node(sub_node), document)]),
+            .map(|sub_node| vec![get_node_symbol(sub_node, document)]),
     });
 
     let return_node = node
@@ -41,19 +42,18 @@ pub fn get_node_symbol(node: &Node, document: &Document) -> DocumentSymbol {
                 .and_then(|conversion| conversion.as_subnode())
         })
         .into_iter()
-        .map(|node| get_node_symbol(ast.node(node), document));
+        .map(|node| get_node_symbol(node, document));
 
     let sub_nodes = node
         .sub_nodes
         .iter()
-        .map(|node| get_node_symbol(ast.node(*node), document));
+        .map(|node| get_node_symbol(*node, document));
 
     let node_name = if node.name.is_auto() {
         // If the name is auto, we still want to display the real name instead of just `_`
         // So we search for object in MIR and take that name
         // The easiest way is to compare by span. The MIR should have unmodified spans
-        mir.objects()
-            .find(|object| object.span() == node.non_docs_span())
+        mir.find_by_node_id(node_id)
             .map(|object| object.name().original().as_str())
             .unwrap_or("_")
             .into()

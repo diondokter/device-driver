@@ -75,7 +75,7 @@ pub fn decode_fieldset(
                     .collect(),
                 RepeatSource::Enum(identifier_ref) => {
                     let enum_model = manifest
-                        .search_object(identifier_ref)
+                        .find_object(identifier_ref)
                         .unwrap()
                         .as_enum()
                         .unwrap();
@@ -140,7 +140,9 @@ pub fn decode_field(
     value: FieldBaseValue,
 ) -> DecodedField {
     let converted_value = if let Some(conversion) = &field_model.field_conversion {
-        let target_type = manifest.search_type(&conversion.type_ref.value).unwrap();
+        let target_type = manifest
+            .find_type_by_ref(&conversion.type_ref.value)
+            .unwrap();
         match target_type {
             Object::Enum(e) => match decode_enum(manifest, e, value.as_integer().unwrap()) {
                 Ok(active_variant) => Some(format!("{}::{active_variant}", e.name.original())),

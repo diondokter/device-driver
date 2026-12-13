@@ -38,7 +38,7 @@ impl Pass for EnumValuesChecked {
         for (enum_id, enum_value) in manifest.enums.iter_enumerated_mut() {
             if enum_value.variants.is_empty() {
                 diagnostics.add(EmptyEnum {
-                    enum_node: enum_value.span,
+                    enum_node: enum_value.node_info.span,
                 });
                 removals.insert(enum_id.into());
                 continue;
@@ -49,7 +49,7 @@ impl Pass for EnumValuesChecked {
                 .iter_variants_with_discriminant(&manifest.enum_variants)
                 .map(|(discriminant, variant_id)| {
                     let variant = manifest.enum_variants.get(variant_id).unwrap();
-                    (discriminant, (variant_id, variant.span))
+                    (discriminant, (variant_id, variant.node_info.span))
                 })
                 .collect_vec();
 
@@ -240,7 +240,7 @@ impl Pass for EnumValuesChecked {
                 .iter()
                 .map(|id| manifest.enum_variants.get(*id).unwrap())
                 .filter(|v| v.value.is_default())
-                .map(|v| v.span)
+                .map(|v| v.node_info.span)
                 .collect::<Vec<_>>();
 
             if default_variants.len() > 1 {
@@ -268,7 +268,7 @@ impl Pass for EnumValuesChecked {
                 .iter()
                 .map(|id| manifest.enum_variants.get(*id).unwrap())
                 .filter(|v| v.value.is_catch_all())
-                .map(|v| v.span)
+                .map(|v| v.node_info.span)
                 .collect::<Vec<_>>();
 
             if catch_all_variants.len() > 1 {

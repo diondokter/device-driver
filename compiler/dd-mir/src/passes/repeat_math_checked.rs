@@ -57,7 +57,7 @@ impl Pass for RepeatMathChecked {
 fn repeat_is_ok(repeat: &Repeat, manifest: &Manifest, diagnostics: &mut Diagnostics) -> bool {
     let (biggest_raw_value, biggest_value_span) = match &repeat.source.value {
         RepeatSource::Enum(repeat_enum) => {
-            let Some(Object::Enum(enum_value)) = manifest.search_object(repeat_enum) else {
+            let Some(Object::Enum(enum_value)) = manifest.find_object(repeat_enum) else {
                 diagnostics.add(ReferencedObjectDoesNotExist {
                     object_reference: repeat.source.span,
                 });
@@ -75,7 +75,7 @@ fn repeat_is_ok(repeat: &Repeat, manifest: &Manifest, diagnostics: &mut Diagnost
 
             enum_value
                 .iter_variants_with_discriminant(&manifest.enum_variants)
-                .map(|(discr, v)| (discr, manifest.enum_variants.get(v).unwrap().span))
+                .map(|(discr, v)| (discr, manifest.enum_variants.get(v).unwrap().node_info.span))
                 .max_by_key(|(discr, _)| {
                     (*discr * repeat.stride.as_explicit().unwrap().value).abs()
                 })

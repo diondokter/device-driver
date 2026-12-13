@@ -143,7 +143,7 @@ fn get_repeat_iter(manifest: &Manifest, field: &Field) -> (Vec<i128>, bool) {
             ),
             RepeatSource::Enum(enum_name) => (
                 manifest
-                    .search_object(enum_name)
+                    .find_object(enum_name)
                     .expect("Checked in earlier pass")
                     .as_enum()
                     .expect("Checked in earlier pass")

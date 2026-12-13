@@ -20,6 +20,9 @@ use device_driver_common::{
         RepeatSource, ResetValue,
     },
 };
+use device_driver_parser::NodeId;
+
+use crate::model;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ObjectType {
@@ -241,6 +244,18 @@ impl<O, ID: Id> IndexMut<ID> for ObjectArena<O, ID> {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
+pub struct NodeInfo {
+    /// The id of the node that defined this object.
+    /// Note that some objects are born out of properties and thus won't have a node id
+    pub node_id: Option<NodeId>,
+    pub short_properties_span: Span,
+    pub properties_span: Option<Span>,
+    pub body_span: Option<Span>,
+    /// The span of the entire object excluding docs
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Manifest {
     pub description: Istr,
     pub name: Spanned<Identifier<Global>>,
@@ -260,10 +275,7 @@ pub struct Manifest {
 
     pub parent_map: HashMap<ObjectId, Box<[ObjectId]>>,
 
-    pub short_properties_span: Span,
-    pub properties_span: Option<Span>,
-    pub body_span: Option<Span>,
-    pub span: Span,
+    pub node_info: NodeInfo,
 }
 
 impl Manifest {
@@ -462,12 +474,12 @@ impl Manifest {
     }
 
     /// This assumes [crate::passes::Assumption::NamesUnique]
-    pub fn search_object<T: Namespace>(&self, name: &IdentifierRef<T>) -> Option<Object<'_>> {
+    pub fn find_object<T: Namespace>(&self, name: &IdentifierRef<T>) -> Option<Object<'_>> {
         self.objects().find(|o| name.is_ref_to(o.name()))
     }
 
     /// This assumes [crate::passes::Assumption::NamesUnique]
-    pub fn search_fieldset(&self, ref_val: &FieldsetRef) -> Option<&FieldSet> {
+    pub fn find_fieldset_by_ref(&self, ref_val: &FieldsetRef) -> Option<&FieldSet> {
         match ref_val {
             FieldsetRef::Identifier(identifier_ref) => self
                 .fieldsets
@@ -478,11 +490,22 @@ impl Manifest {
     }
 
     /// This assumes [crate::passes::Assumption::NamesUnique]
-    pub fn search_type(&self, ref_val: &TypeRef) -> Option<Object<'_>> {
+    pub fn find_type_by_ref(&self, ref_val: &TypeRef) -> Option<Object<'_>> {
         match ref_val {
-            TypeRef::Identifier(identifier_ref) => self.search_object(identifier_ref),
+            TypeRef::Identifier(identifier_ref) => self.find_object(identifier_ref),
             TypeRef::Id(id) => self.object(*id),
         }
+    }
+
+    pub fn find_by_node_id(&self, node_id: NodeId) -> Option<Object<'_>> {
+        self.objects()
+            .find(|o| o.node_info().node_id == Some(node_id))
+    }
+
+    pub fn find_enum_by_node_id(&self, node_id: NodeId) -> Option<&model::Enum> {
+        self.enums
+            .iter()
+            .find(|e| e.node_info.node_id == Some(node_id))
     }
 
     pub fn remove_object(&mut self, id: impl Into<ObjectId>) {
@@ -659,11 +682,7 @@ pub struct Device {
     pub device_config: DeviceConfig,
     pub children: Vec<ObjectId>,
 
-    pub short_properties_span: Span,
-    pub properties_span: Option<Span>,
-    pub body_span: Option<Span>,
-    /// Span of the whole object excluding docs
-    pub span: Span,
+    pub node_info: NodeInfo,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -988,34 +1007,18 @@ impl<'a> Object<'a> {
         }
     }
 
-    /// The span of the entire object excluding docs
-    pub fn span(&self) -> Span {
+    pub fn node_info(&self) -> &NodeInfo {
         match self {
-            Object::Device(val) => val.span,
-            Object::Block(val) => val.span,
-            Object::Register(val) => val.span,
-            Object::Command(val) => val.span,
-            Object::Buffer(val) => val.span,
-            Object::FieldSet(val) => val.span,
-            Object::Enum(val) => val.span,
-            Object::Extern(val) => val.span,
-            Object::Field(val) => val.span,
-            Object::EnumVariant(val) => val.span,
-        }
-    }
-
-    pub fn short_properties_span(&self) -> Span {
-        match self {
-            Object::Device(device) => device.short_properties_span,
-            Object::Block(block) => block.short_properties_span,
-            Object::Register(register) => register.short_properties_span,
-            Object::Command(command) => command.short_properties_span,
-            Object::Buffer(buffer) => buffer.short_properties_span,
-            Object::FieldSet(field_set) => field_set.short_properties_span,
-            Object::Enum(enum_value) => enum_value.short_properties_span,
-            Object::Extern(extern_value) => extern_value.short_properties_span,
-            Object::Field(field) => field.short_properties_span,
-            Object::EnumVariant(_) => Span::dummy(),
+            Object::Device(val) => &val.node_info,
+            Object::Block(val) => &val.node_info,
+            Object::Register(val) => &val.node_info,
+            Object::Command(val) => &val.node_info,
+            Object::Buffer(val) => &val.node_info,
+            Object::FieldSet(val) => &val.node_info,
+            Object::Enum(val) => &val.node_info,
+            Object::Extern(val) => &val.node_info,
+            Object::Field(val) => &val.node_info,
+            Object::EnumVariant(val) => &val.node_info,
         }
     }
 
@@ -1052,36 +1055,6 @@ impl<'a> Object<'a> {
             Object::EnumVariant(_) => Vec::new(),
         }
     }
-
-    pub fn properties_span(&self) -> Option<Span> {
-        match self {
-            Object::Device(val) => val.properties_span,
-            Object::Block(val) => val.properties_span,
-            Object::Register(val) => val.properties_span,
-            Object::Command(val) => val.properties_span,
-            Object::Buffer(val) => val.properties_span,
-            Object::FieldSet(val) => val.properties_span,
-            Object::Enum(val) => val.properties_span,
-            Object::Extern(val) => val.properties_span,
-            Object::Field(val) => val.properties_span,
-            Object::EnumVariant(_) => None,
-        }
-    }
-
-    pub fn body_span(&self) -> Option<Span> {
-        match self {
-            Object::Device(val) => val.body_span,
-            Object::Block(val) => val.body_span,
-            Object::Register(val) => val.body_span,
-            Object::Command(val) => val.body_span,
-            Object::Buffer(val) => val.body_span,
-            Object::FieldSet(val) => val.body_span,
-            Object::Enum(val) => val.body_span,
-            Object::Extern(val) => val.body_span,
-            Object::Field(val) => val.body_span,
-            Object::EnumVariant(_) => None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -1093,11 +1066,7 @@ pub struct Block {
     pub children: Vec<ObjectId>,
     pub default_access: Option<Access>,
 
-    pub short_properties_span: Span,
-    pub properties_span: Option<Span>,
-    pub body_span: Option<Span>,
-    /// Span of the whole object excluding docs
-    pub span: Span,
+    pub node_info: NodeInfo,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -1111,11 +1080,7 @@ pub struct Register {
     pub repeat: Option<Repeat>,
     pub field_set_ref: Spanned<FieldsetRef>,
 
-    pub short_properties_span: Span,
-    pub properties_span: Option<Span>,
-    pub body_span: Option<Span>,
-    /// Span of the whole object excluding docs
-    pub span: Span,
+    pub node_info: NodeInfo,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1149,11 +1114,7 @@ pub struct FieldSet {
     pub default_access: Option<Access>,
     pub fields: Vec<FieldId>,
 
-    pub short_properties_span: Span,
-    pub properties_span: Option<Span>,
-    pub body_span: Option<Span>,
-    /// Span of the whole object excluding docs
-    pub span: Span,
+    pub node_info: NodeInfo,
 }
 
 impl FieldSet {
@@ -1203,11 +1164,7 @@ pub struct Field {
     pub field_address: Spanned<AddressRange>,
     pub repeat: Option<Repeat>,
 
-    pub short_properties_span: Span,
-    pub properties_span: Option<Span>,
-    pub body_span: Option<Span>,
-    /// Span of the whole object excluding docs
-    pub span: Span,
+    pub node_info: NodeInfo,
 }
 
 impl Field {
@@ -1240,11 +1197,7 @@ pub struct Enum {
     pub size_bits: Option<u32>,
     pub generation_style: Option<EnumGenerationStyle>,
 
-    pub short_properties_span: Span,
-    pub properties_span: Option<Span>,
-    pub body_span: Option<Span>,
-    /// Span of the whole object excluding docs
-    pub span: Span,
+    pub node_info: NodeInfo,
 }
 
 impl Enum {
@@ -1296,8 +1249,8 @@ pub struct EnumVariant {
     pub description: Istr,
     pub name: Spanned<Identifier<Local>>,
     pub value: EnumValue,
-    /// Span of the whole object excluding docs
-    pub span: Span,
+
+    pub node_info: NodeInfo,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Hash)]
@@ -1349,11 +1302,7 @@ pub struct Command {
     pub field_set_ref_in: Option<Spanned<FieldsetRef>>,
     pub field_set_ref_out: Option<Spanned<FieldsetRef>>,
 
-    pub short_properties_span: Span,
-    pub properties_span: Option<Span>,
-    pub body_span: Option<Span>,
-    /// Span of the whole object excluding docs
-    pub span: Span,
+    pub node_info: NodeInfo,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -1364,11 +1313,7 @@ pub struct Buffer {
     pub address: Spanned<i128>,
     pub repeat: Option<Repeat>,
 
-    pub short_properties_span: Span,
-    pub properties_span: Option<Span>,
-    pub body_span: Option<Span>,
-    /// Span of the whole object excluding docs
-    pub span: Span,
+    pub node_info: NodeInfo,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -1382,9 +1327,5 @@ pub struct Extern {
     /// The user-specified size of the max value of the base type that should be expected
     pub size_bits: Option<Spanned<u64>>,
 
-    pub short_properties_span: Span,
-    pub properties_span: Option<Span>,
-    pub body_span: Option<Span>,
-    /// Span of the whole object excluding docs
-    pub span: Span,
+    pub node_info: NodeInfo,
 }
