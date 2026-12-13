@@ -126,8 +126,7 @@ impl core::fmt::Debug for FooFieldSet {
 #[cfg(feature = "defmt")]
 impl defmt::Format for FooFieldSet {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "FooFieldSet {{ ");
-        defmt::write!(f, "}}");
+        defmt::write!(f, "FooFieldSet {{ }}",);
     }
 }
 impl core::ops::BitAnd for FooFieldSet {

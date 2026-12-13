@@ -201,8 +201,7 @@ impl core::fmt::Debug for Reg {
 #[cfg(feature = "defmt")]
 impl defmt::Format for Reg {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "Reg {{ ");
-        defmt::write!(f, "}}");
+        defmt::write!(f, "Reg {{ }}",);
     }
 }
 impl core::ops::BitAnd for Reg {
