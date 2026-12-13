@@ -318,7 +318,9 @@ impl SemanticTokenObject for Node {
             type_specifier.to_tokens_in(ctx, tokens);
         }
 
-        if self.properties.len() + self.sub_nodes.len() > 0 {
+        if self.body_span.is_some() {
+            // We have a body
+
             tokens.push(Token::CurlyOpen.without_semantics());
 
             for property in self.properties.iter() {
@@ -332,6 +334,15 @@ impl SemanticTokenObject for Node {
             }
 
             tokens.push(Token::CurlyClose.without_semantics());
+        } else {
+            debug_assert!(
+                self.properties.is_empty(),
+                "We have no body, but we do have properties?"
+            );
+            debug_assert!(
+                self.sub_nodes.is_empty(),
+                "We have no body, but we do have sub nodes?"
+            );
         }
     }
 }
