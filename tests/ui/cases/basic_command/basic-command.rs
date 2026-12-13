@@ -141,9 +141,7 @@ impl core::fmt::Debug for FooFieldSetIn {
 #[cfg(feature = "defmt")]
 impl defmt::Format for FooFieldSetIn {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "FooFieldSetIn {{ ");
-        defmt::write!(f, "value: {=u32}, ", & self.value());
-        defmt::write!(f, "}}");
+        defmt::write!(f, "FooFieldSetIn {{ value: {=u32} }}", & self.value(),);
     }
 }
 impl core::ops::BitAnd for FooFieldSetIn {

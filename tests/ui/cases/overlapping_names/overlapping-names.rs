@@ -314,9 +314,7 @@ impl core::fmt::Debug for Bar {
 #[cfg(feature = "defmt")]
 impl defmt::Format for Bar {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "Bar {{ ");
-        defmt::write!(f, "quux: {}, ", & self.quux());
-        defmt::write!(f, "}}");
+        defmt::write!(f, "Bar {{ quux: {} }}", & self.quux(),);
     }
 }
 impl core::ops::BitAnd for Bar {
@@ -437,9 +435,7 @@ impl core::fmt::Debug for BarDup4 {
 #[cfg(feature = "defmt")]
 impl defmt::Format for BarDup4 {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "BarDup4 {{ ");
-        defmt::write!(f, "quux: {}, ", & self.quux());
-        defmt::write!(f, "}}");
+        defmt::write!(f, "BarDup4 {{ quux: {} }}", & self.quux(),);
     }
 }
 impl core::ops::BitAnd for BarDup4 {
