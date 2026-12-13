@@ -4,7 +4,7 @@ use device_driver_common::{
     span::Span,
     specifiers::{BaseType, NodeType, Stride},
 };
-use device_driver_parser::{Ast, AstArena, Expression, Node};
+use device_driver_parser::{Ast, AstArena, Expression, Node, NodeId};
 use tower_lsp_server::ls_types::{
     InlayHint, InlayHintKind, InlayHintLabel, InlayHintTooltip, TextEdit,
 };
@@ -12,28 +12,30 @@ use tower_lsp_server::ls_types::{
 use crate::document::Document;
 
 pub fn get_hints(ast: &Ast, visible_span: Span, document: &Document) -> Vec<InlayHint> {
-    ast.nodes()
-        .iter()
-        .filter(|node| visible_span.overlaps(node.span))
-        .flat_map(|node| {
-            auto_name_hint(node, document)
+    ast.nodes_enumerated()
+        .filter(|(_, node)| visible_span.overlaps(node.span))
+        .flat_map(|(node_id, node)| {
+            auto_name_hint(node_id, node, document)
                 .into_iter()
-                .chain(auto_base_type_hint(node, document))
-                .chain(enum_variant_hints(node, document).into_iter().flatten())
-                .chain(auto_repeat_stride_hints(node, document))
+                .chain(auto_base_type_hint(node_id, node, document))
+                .chain(
+                    enum_variant_hints(node_id, node, document)
+                        .into_iter()
+                        .flatten(),
+                )
+                .chain(auto_repeat_stride_hints(node_id, node, document))
         })
         .collect()
 }
 
-fn auto_name_hint(node: &Node, document: &Document) -> Option<InlayHint> {
+fn auto_name_hint(node_id: NodeId, node: &Node, document: &Document) -> Option<InlayHint> {
     if !node.name.is_auto() {
         return None;
     }
 
     let true_node_name = document
         .mir_manifest()
-        .objects()
-        .find(|object| object.span() == node.non_docs_span())
+        .find_by_node_id(node_id)
         .map(|object| object.name().original().as_str())?;
 
     let node_name_range = document.translate_span(node.name.span);
@@ -56,7 +58,7 @@ fn auto_name_hint(node: &Node, document: &Document) -> Option<InlayHint> {
     })
 }
 
-fn auto_base_type_hint(node: &Node, document: &Document) -> Option<InlayHint> {
+fn auto_base_type_hint(node_id: NodeId, node: &Node, document: &Document) -> Option<InlayHint> {
     // Optimization, skip nodes without base types that are not fieldsets
     if !matches!(
         NodeType::from_str(node.node_type.val.as_str()),
@@ -68,17 +70,13 @@ fn auto_base_type_hint(node: &Node, document: &Document) -> Option<InlayHint> {
     // Do two searches at once:
     // - Search for the object (or field) that represents the current node
     // - Get its base type if that's supported
-    let (mir_base_type, short_properties_span) =
-        document.mir_manifest().objects().find_map(|object| {
-            if object.span() == node.non_docs_span() {
-                Some(
-                    object
-                        .base_type()
-                        .map(|bt| (bt, object.short_properties_span())),
-                )
-            } else {
-                None
-            }
+    let (mir_base_type, short_properties_span) = document
+        .mir_manifest()
+        .find_by_node_id(node_id)
+        .map(|object| {
+            object
+                .base_type()
+                .map(|bt| (bt, object.node_info().short_properties_span))
         })??;
 
     match node.type_specifier.as_ref() {
@@ -156,7 +154,7 @@ fn auto_base_type_hint(node: &Node, document: &Document) -> Option<InlayHint> {
     }
 }
 
-fn enum_variant_hints(node: &Node, document: &Document) -> Option<Vec<InlayHint>> {
+fn enum_variant_hints(node_id: NodeId, node: &Node, document: &Document) -> Option<Vec<InlayHint>> {
     if !matches!(
         NodeType::from_str(node.node_type.val.as_str()),
         Ok(NodeType::Enum)
@@ -164,11 +162,7 @@ fn enum_variant_hints(node: &Node, document: &Document) -> Option<Vec<InlayHint>
         return None;
     }
 
-    let enum_value = document
-        .mir_manifest()
-        .enums
-        .iter()
-        .find(|enum_value| enum_value.span == node.non_docs_span())?;
+    let enum_value = document.mir_manifest().find_enum_by_node_id(node_id)?;
 
     let mut hints = Vec::new();
 
@@ -224,7 +218,11 @@ fn enum_variant_hints(node: &Node, document: &Document) -> Option<Vec<InlayHint>
     Some(hints)
 }
 
-fn auto_repeat_stride_hints(node: &Node, document: &Document) -> Option<InlayHint> {
+fn auto_repeat_stride_hints(
+    node_id: NodeId,
+    node: &Node,
+    document: &Document,
+) -> Option<InlayHint> {
     let node_stride = node.repeat?.value.stride;
 
     match node_stride {
@@ -232,8 +230,7 @@ fn auto_repeat_stride_hints(node: &Node, document: &Document) -> Option<InlayHin
         Stride::Auto { underscore, .. } => {
             let object_stride = document
                 .mir_manifest()
-                .objects()
-                .find(|object| object.span() == node.non_docs_span())?
+                .find_by_node_id(node_id)?
                 .repeat()?
                 .stride;
 
@@ -260,8 +257,7 @@ fn auto_repeat_stride_hints(node: &Node, document: &Document) -> Option<InlayHin
         Stride::Unspecified { insertion_span } => {
             let object_stride = document
                 .mir_manifest()
-                .objects()
-                .find(|object| object.span() == node.non_docs_span())?
+                .find_by_node_id(node_id)?
                 .repeat()?
                 .stride;
 

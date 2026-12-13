@@ -114,7 +114,7 @@ pub fn find_min_max_addresses<'m>(
                 }
                 RepeatSource::Enum(enum_name) => {
                     let enum_value = manifest
-                        .search_object(&enum_name)
+                        .find_object(&enum_name)
                         .expect("A mir pass checked this enum exists")
                         .as_enum()
                         .expect("A mir pass checked this is an enum");

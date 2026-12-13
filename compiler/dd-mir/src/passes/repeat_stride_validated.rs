@@ -98,7 +98,9 @@ fn calculate_auto_stride(
 
             match address_mode.value {
                 AddressMode::Mapped => {
-                    let fs = manifest.search_fieldset(&register.field_set_ref).unwrap();
+                    let fs = manifest
+                        .find_fieldset_by_ref(&register.field_set_ref)
+                        .unwrap();
                     Ok(Some(fs.size_bytes.value as i128))
                 }
                 AddressMode::Indexed => Ok(Some(1)),

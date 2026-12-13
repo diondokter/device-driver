@@ -127,6 +127,14 @@ impl Ast {
         &self.nodes
     }
 
+    pub fn node_ids(&self) -> impl Iterator<Item = NodeId> {
+        (0..self.nodes.len()).map(NodeId)
+    }
+
+    pub fn nodes_enumerated(&self) -> impl Iterator<Item = (NodeId, &Node)> {
+        self.node_ids().zip(self.nodes())
+    }
+
     pub fn nodes_mut(&mut self) -> &mut [Node] {
         &mut self.nodes
     }
