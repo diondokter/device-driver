@@ -19,6 +19,8 @@
   - field: size of field
   - Registers (without address mode set) or blocks don't support auto strides
 - Improved fieldset defmt::Format impl. It used to emit multiple writes (2 + num fields), but now the full fieldset is written in one `write!` call.
+- Field bitoverlap now takes into account possible overlap due to repeats on top of itself
+- Changed field bitoverlap warning to use the new DDSL syntax
 
 ### 2.2.0 (21-10-26)
 

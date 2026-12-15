@@ -91,12 +91,17 @@ fn validate_overlap(field_set: &FieldSet, manifest: &Manifest, diagnostics: &mut
         let field = manifest.fields.get(*field_id).unwrap();
         let (offsets, repeated) = get_repeat_iter(manifest, field);
 
-        'second_field: for second_field_id in field_set.fields.iter().skip(i + 1) {
+        'second_field: for second_field_id in field_set.fields.iter().skip(i) {
             let second_field = manifest.fields.get(*second_field_id).unwrap();
             let (second_offsets, second_repeated) = get_repeat_iter(manifest, second_field);
 
             for offset in &offsets {
                 for second_offset in &second_offsets {
+                    if field_id == second_field_id && offset == second_offset {
+                        // Of course we overlap with ourselves, so skip
+                        continue;
+                    }
+
                     if ranges_overlap(
                         &field.field_address,
                         *offset,

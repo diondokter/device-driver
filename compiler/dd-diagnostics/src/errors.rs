@@ -1386,8 +1386,8 @@ impl Diagnostic for OverlappingFields {
                         AnnotationKind::Primary
                             .span(self.field_address_1.into())
                             .label(format!(
-                                "field sits at address range @{}:{}{}",
-                                self.field_address_end_1 - 1,
+                                "first field sits at address range {}:{}{}",
+                                self.field_address_end_1,
                                 self.field_address_start_1,
                                 self.get_repeat_message_1()
                             )),
@@ -1396,8 +1396,8 @@ impl Diagnostic for OverlappingFields {
                         AnnotationKind::Primary
                             .span(self.field_address_2.into())
                             .label(format!(
-                                "field sits at address range @{}:{}{}",
-                                self.field_address_end_2 - 1,
+                                "second field sits at address range {}:{}{}",
+                                self.field_address_end_2,
                                 self.field_address_start_2,
                                 self.get_repeat_message_2()
                             )),
