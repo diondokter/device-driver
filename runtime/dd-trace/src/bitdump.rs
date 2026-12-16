@@ -1,7 +1,7 @@
 use crate::ansi::*;
 /// Bitfield visualizer, taken and adapted from https://github.com/oddlama/embedded-devices under MIT license
 use core::ops::Range;
-use std::{collections::HashSet, fmt};
+use std::fmt;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Field {
@@ -242,7 +242,6 @@ impl BitdumpFormatter {
         f: &mut fmt::Formatter<'_>,
         line: usize,
         last_line: bool,
-        displayed_fields: &mut HashSet<usize>,
     ) -> fmt::Result {
         let start_bit = line * 8;
         let end_bit = ((line + 1) * 8).min(self.total_bits());
@@ -331,8 +330,6 @@ impl BitdumpFormatter {
         };
         write!(f, "  {line:02x} {left_border}")?;
 
-        let mut display_field = None;
-        let mut potentially_displayable_fields = 0;
         for bit in (start_bit..end_bit).rev() {
             if bit < end_bit - 1 {
                 let left = self.section_index_at(bit + 1);
@@ -356,30 +353,10 @@ impl BitdumpFormatter {
                 } else {
                     let color = COLORS[sec.color_index];
                     write!(f, "{space}{bit_style_mod}{color}{bit_value}{RESET}{space}")?;
-
-                    if !displayed_fields.contains(&si) {
-                        if display_field.is_some_and(|x| x != sec.field_index) {
-                            potentially_displayable_fields += 1;
-                        }
-                        if display_field.is_none() {
-                            // We are the first section in this line. If this is also a section
-                            // that has not been displayed yet (see condition before this block),
-                            // then we want to try to display this section at the end of this line.
-                            display_field = Some(sec.field_index);
-                        }
-                    }
                 }
             } else {
                 write!(f, " {bit_style_mod}{bit_value} ")?;
             }
-        }
-
-        // If there are too many contenders for diplayable fields,
-        // don't display any of them and instead let them be shown in the legend.
-        // This prevents displaying one of three or more smaller fields, which
-        // is more readable when all of them are shown in the legend.
-        if potentially_displayable_fields > 2 {
-            display_field = None;
         }
 
         let continues_right = if start_bit == 0 {
@@ -398,36 +375,6 @@ impl BitdumpFormatter {
 
             if let Some(data_diff) = self.data_diff.as_ref() {
                 write!(f, " {DIM}~ {YELLOW}{:02X}{RESET}", data_diff[line])?;
-            }
-
-            // This line had a section that we can display
-            if let Some(fi) = display_field {
-                displayed_fields.insert(fi);
-                let field = &self.fields[fi];
-                let sec = self
-                    .sections
-                    .iter()
-                    .find(|s| s.field_index == fi)
-                    .expect("A matching section must exist");
-                let color = COLORS[sec.color_index];
-                write!(
-                    f,
-                    "   {color}{name}{RESET} {bv}",
-                    name = field.name,
-                    bv = field.base_value,
-                )?;
-
-                if let Some(cv) = &field.converted_value {
-                    write!(f, " = {YELLOW}{cv}{RESET}")?;
-                }
-
-                if let Some(bv_diff) = &field.base_value_diff {
-                    write!(f, " {DIM}~ {bv_diff}{RESET}")?;
-
-                    if let Some(Some(cv_diff)) = field.converted_value_diff.as_ref() {
-                        write!(f, " {DIM}= {YELLOW}{cv_diff}{RESET}")?;
-                    }
-                }
             }
         }
         writeln!(f)?;
@@ -464,11 +411,7 @@ impl BitdumpFormatter {
         Ok(())
     }
 
-    fn generate_field_legend(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-        displayed_fields: &HashSet<usize>,
-    ) -> fmt::Result {
+    fn generate_field_legend(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let non_reserved: Vec<(&Section, &Field)> = self
             .fields
             .iter()
@@ -483,7 +426,6 @@ impl BitdumpFormatter {
                 )
             })
             .filter(|(_, f)| !f.reserved)
-            .filter(|(s, _)| !displayed_fields.contains(&s.field_index))
             .collect();
         if non_reserved.is_empty() {
             return Ok(());
@@ -499,15 +441,24 @@ impl BitdumpFormatter {
             .map(|(_, f)| f.base_value.len())
             .max()
             .unwrap_or(0);
+        let max_converted_value_width = non_reserved
+            .iter()
+            .filter_map(|(_, f)| f.converted_value.as_ref().map(|cv| cv.len()))
+            .max();
 
-        for (i, (section, field)) in non_reserved.iter().enumerate() {
+        for (i, (section, field)) in non_reserved.iter().rev().enumerate() {
             let color = COLORS[section.color_index];
             let last = i + 1 == non_reserved.len();
             let border = if last { '╰' } else { '├' };
+            let addr = format!(
+                "{addr_h}:{addr_l}",
+                addr_h = field.ranges[0].end,
+                addr_l = field.ranges[0].start,
+            );
             write!(
                 f,
-                "     {DIM}{border}─ {idx}{RESET} {color}{name:<name_width$}{RESET}  {bv:<bv_width$}",
-                idx = i + 1,
+                "     {DIM}{border}─ {idx} - {addr:>5}{RESET} {color}{name:<name_width$}{RESET} {bv:<bv_width$}",
+                idx = section.field_index + 1,
                 name = field.name,
                 name_width = max_name_width,
                 bv = field.base_value,
@@ -515,11 +466,17 @@ impl BitdumpFormatter {
             )?;
 
             if let Some(cv) = &field.converted_value {
-                write!(f, " = {YELLOW}{cv}{RESET}")?;
+                write!(
+                    f,
+                    " = {YELLOW}{cv:<cv_width$}{RESET}",
+                    cv_width = max_converted_value_width.unwrap()
+                )?;
+            } else if let Some(cv_width) = max_converted_value_width {
+                write!(f, "   {:<cv_width$}", "")?;
             }
 
             if let Some(bv_diff) = &field.base_value_diff {
-                write!(f, " {DIM}~ {bv_diff}{RESET}")?;
+                write!(f, " {DIM}<- {bv_diff}{RESET}")?;
 
                 if let Some(Some(cv_diff)) = field.converted_value_diff.as_ref() {
                     write!(f, " {DIM}= {YELLOW}{cv_diff}{RESET}")?;
@@ -553,11 +510,10 @@ impl fmt::Display for BitdumpFormatter {
 
         let total_bits = self.total_bits();
         let total_lines = total_bits.div_ceil(8);
-        let mut displayed_fields = HashSet::new();
         for line in (0..total_lines).rev() {
-            self.generate_line(f, line, line == total_lines - 1, &mut displayed_fields)?;
+            self.generate_line(f, line, line == total_lines - 1)?;
         }
 
-        self.generate_field_legend(f, &displayed_fields)
+        self.generate_field_legend(f)
     }
 }
