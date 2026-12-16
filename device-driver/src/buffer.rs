@@ -292,7 +292,7 @@ where
         Repeat: Repeating,
     {
         while !buf.is_empty() {
-            match self.write_at(index.clone(), buf) {
+            match self.write_at(index, buf) {
                 Ok(0) => panic!("write() returned Ok(0)"),
                 Ok(n) => buf = &buf[n..],
                 Err(e) => return Err(e),
@@ -341,7 +341,7 @@ where
         Repeat: Repeating,
     {
         while !buf.is_empty() {
-            match self.write_at_async(index.clone(), buf).await {
+            match self.write_at_async(index, buf).await {
                 Ok(0) => panic!("write() returned Ok(0)"),
                 Ok(n) => buf = &buf[n..],
                 Err(e) => return Err(e),
