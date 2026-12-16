@@ -1,4 +1,4 @@
-use crate::{Address, Block, NotRepeating, ReadCapability, Repeating, WriteCapability};
+use crate::{Address, Block, Index, NotRepeating, ReadCapability, Repeating, WriteCapability};
 use core::marker::PhantomData;
 
 /// Common properties shared by [`BufferInterface`] & [`AsyncBufferInterface`]
@@ -193,9 +193,16 @@ where
         Access: WriteCapability,
         Repeat: Repeating,
     {
-        self.block
+        let result = self
+            .block
             .interface()
-            .write(Repeat::calc_address(self.address, index), buf)
+            .write(Repeat::calc_address(self.address, index), buf);
+
+        if let Ok(len) = result {
+            self.send_event(Some(index.index()), &buf[..len], true);
+        }
+
+        result
     }
 
     /// Write a buffer into this writer, returning how many bytes were written.
@@ -222,19 +229,27 @@ where
     /// Write a buffer into this writer, returning how many bytes were written.
     ///
     /// Mirror function of [`embedded_io_async::Write::write`].
-    pub fn write_at_async(
+    pub async fn write_at_async(
         &mut self,
         index: Repeat::Index,
         buf: &[u8],
-    ) -> impl Future<Output = Result<usize, <B::Interface as BufferInterfaceBase>::Error>>
+    ) -> Result<usize, <B::Interface as BufferInterfaceBase>::Error>
     where
         B::Interface: AsyncBufferInterface,
         Access: WriteCapability,
         Repeat: Repeating,
     {
-        self.block
+        let result = self
+            .block
             .interface()
             .write(Repeat::calc_address(self.address, index), buf)
+            .await;
+
+        if let Ok(len) = result {
+            self.send_event(Some(index.index()), &buf[..len], true);
+        }
+
+        result
     }
 
     /// Write an entire buffer into this writer.
@@ -429,9 +444,16 @@ where
         Access: ReadCapability,
         Repeat: Repeating,
     {
-        self.block
+        let result = self
+            .block
             .interface()
-            .read(Repeat::calc_address(self.address, index), buf)
+            .read(Repeat::calc_address(self.address, index), buf);
+
+        if let Ok(len) = result {
+            self.send_event(Some(index.index()), &buf[..len], false);
+        }
+
+        result
     }
 
     /// Read some bytes from this source into the specified buffer, returning how many bytes were read.
@@ -458,19 +480,27 @@ where
     /// Read some bytes from this source into the specified buffer, returning how many bytes were read.
     ///
     /// Mirror function of [`embedded_io_async::Read::read`].
-    pub fn read_at_async(
+    pub async fn read_at_async(
         &mut self,
         index: Repeat::Index,
         buf: &mut [u8],
-    ) -> impl Future<Output = Result<usize, <B::Interface as BufferInterfaceBase>::Error>>
+    ) -> Result<usize, <B::Interface as BufferInterfaceBase>::Error>
     where
         B::Interface: AsyncBufferInterface,
         Access: ReadCapability,
         Repeat: Repeating,
     {
-        self.block
+        let result = self
+            .block
             .interface()
             .read(Repeat::calc_address(self.address, index), buf)
+            .await;
+
+        if let Ok(len) = result {
+            self.send_event(Some(index.index()), &buf[..len], false);
+        }
+
+        result
     }
 }
 
