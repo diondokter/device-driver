@@ -91,10 +91,10 @@ impl BitdumpFormatter {
                 Some("rsv".to_string())
             } else if field.ranges.len() > 1 {
                 Some(format!(
-                    "{}[{}..{}]",
+                    "{}[{}:{}]",
                     non_reserved_field_index.unwrap_or(0),
+                    internal_range.end,
                     internal_range.start,
-                    internal_range.end
                 ))
             } else {
                 Some(format!("{}", non_reserved_field_index.unwrap_or(0)))
