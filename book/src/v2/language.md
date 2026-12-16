@@ -7,7 +7,7 @@ It consists of only a few building blocks: Nodes, properties and expressions.
 
 The [node](./language-tokens_ast.html#node) is the foundation. A ddsl file must have one root node and everything else must be defined in it. A node defines an object and in many cases these terms are interchangeable. (It's a node in the AST and an object in the MIR)
 
-Nodes have a node type and a name. Additionally a node may have a [repeat](./language-tokens_ast.html#repeat) specifier, ['short' properties](./language-tokens_ast.html#simple-expression) and a [type specifier](./language-tokens_ast.html#type-specifier) outside of the node body and ['long' properties](language-tokens_ast.html#property) and subnodes in the [node body](./language-tokens_ast.html#node-body).
+Nodes have a node type and a name. Additionally a node may have a [repeat](#repeats) specifier, ['short' properties](./language-tokens_ast.html#simple-expression) and a [type specifier](./language-tokens_ast.html#type-specifier) outside of the node body and ['long' properties](language-tokens_ast.html#property) and subnodes in the [node body](./language-tokens_ast.html#node-body).
 
 ```ddsl
 type name[repeat] <expressions> -> <type specifier> {
@@ -105,3 +105,57 @@ We stick close to Rust's style guide. On its face that means:
 
 There is no formatter yet to do this for you.
 
+## Repeats
+
+Some object can be repeated, namely:
+- Blocks
+- Registers
+- Commands
+- Buffers
+- Fields
+
+With a repeat, you specify that the exact same object exists multiple times at different addresses.
+
+Example:
+```ddsl
+buffer foo[3 stride 2] {
+    address: 10,
+}
+```
+
+Here we've specified a buffer `foo`, that's repeated 3 times with a stride of 2.
+This means we've got these addresses for `foo`:
+- `foo[0]` = 10
+- `foo[1]` = 12
+- `foo[2]` = 14
+
+The address calculation is as follows: `address = base_address + (index * stride)`.
+The stride may be negative, but it may not be zero.
+
+Instead of specifying a repeat count, you may also use an enum:
+```ddsl
+enum Bar {
+    A: 2,
+    B: 3,
+},
+
+buffer foo[Bar stride 2] {
+    address: 10,
+}
+```
+
+The calculation is still the same, which leads us to these addresses for `foo`:
+- `foo[A]` = 14
+- `foo[B]` = 16
+
+In many cases you can omit the stride specification. When you do, the stride will be calculated from context.
+These are equivalent: `[3 stride _]` & `[3]`.
+
+The auto stride will be calculated as follows:
+  - Register, if address mode is `indexed`: 1
+  - Register, if address mode is `mapped`: size of fieldset
+  - Command & buffer: 1
+  - field: size of field
+  - Registers (without address mode set) or blocks don't support auto strides
+
+See the exact syntax rules [here](./language-tokens_ast.html#repeat).

@@ -7,6 +7,20 @@
 - Added an LSP hover over an address. If the object is repeated, you'll get an overview of all the address for each repeat index
 - Rendered fieldsets in LSP hover now use hex for the (base) value instead of decimal
 - Fix patch suggestion for SizeBytesTooLarge error
+- Fixed panic in LSP hover when a conversion type is not defined inline
+- Added field length and fieldset size bits to LSP hover
+- Add repeats to buffers
+- Specifying strides on repeats is now often optional.  
+  These syntaxes are now legal (and mean the same thing): `[2 stride _]` or `[2]`.  
+  When stride is not specified, the stride will be calculated as follows:
+  - Register, if address mode is `indexed`: 1
+  - Register, if address mode is `mapped`: size of fieldset
+  - Command & buffer: 1
+  - field: size of field
+  - Registers (without address mode set) or blocks don't support auto strides
+- Improved fieldset defmt::Format impl. It used to emit multiple writes (2 + num fields), but now the full fieldset is written in one `write!` call.
+- Field bitoverlap now takes into account possible overlap due to repeats on top of itself
+- Changed field bitoverlap warning to use the new DDSL syntax
 
 ### 2.2.0 (21-10-26)
 

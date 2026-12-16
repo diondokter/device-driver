@@ -1,3 +1,28 @@
+error: repeat stride could not be calculated
+  --> input.ddsl:LL:28
+   |
+LL |     block unspecified_block[2] {
+   |                            ^^^ stride is unspecified and must be calculated, but that's not possible here
+   |
+help: specify the stride manually
+   |
+LL |     block unspecified_block[2 stride 4] {
+   |                               ++++++++
+info: strides cannot be calculated for blocks and for registers if the register-address-mode is not set
+
+error: repeat stride could not be calculated
+  --> input.ddsl:LL:27
+   |
+LL |     register reg[5 stride _] {
+   |                           ^ stride is unspecified and must be calculated, but that's not possible here
+   |
+help: specify the stride manually
+   |
+LL -     register reg[5 stride _] {
+LL +     register reg[5 stride 4] {
+   |
+info: strides cannot be calculated for blocks and for registers if the register-address-mode is not set
+
 error: repeat math overflow
   --> input.ddsl:LL:14
    |

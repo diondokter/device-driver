@@ -30,7 +30,7 @@ impl Pass for BoolFieldsChecked {
                 };
 
                 diagnostics.add(BoolFieldTooLarge {
-                    base_type: if field.base_type.span.is_empty() {
+                    base_type: if field.base_type.span.is_dummy() {
                         None
                     } else {
                         Some(field.base_type.span)

@@ -88,9 +88,13 @@ More about that can be found in the reference chapters for those node types as t
 Examples:
 ```ddsl
 [4 stride 2]
+[4 stride _]
+[4]
 ```
 ```ddsl
 [Foo stride 2]
+[Foo stride _]
+[Foo]
 ```
 
 ### Simple-expression

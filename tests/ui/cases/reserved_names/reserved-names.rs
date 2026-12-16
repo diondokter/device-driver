@@ -168,12 +168,12 @@ impl core::fmt::Debug for Bar {
 #[cfg(feature = "defmt")]
 impl defmt::Format for Bar {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "Bar {{ ");
-        defmt::write!(f, "my_field: {=bool}, ", & self.my_field());
-        defmt::write!(f, "set_my_field: {=bool}, ", & self.set_my_field());
-        defmt::write!(f, "other_field: {=bool}, ", & self.other_field());
-        defmt::write!(f, "set_other_field: {=bool}, ", & self.set_other_field());
-        defmt::write!(f, "}}");
+        defmt::write!(
+            f,
+            "Bar {{ my_field: {=bool}, set_my_field: {=bool}, other_field: {=bool}, set_other_field: {=bool} }}",
+            & self.my_field(), & self.set_my_field(), & self.other_field(), & self
+            .set_other_field(),
+        );
     }
 }
 impl core::ops::BitAnd for Bar {

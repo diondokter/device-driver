@@ -72,7 +72,7 @@ impl<I> Device<I> {
     #[doc(alias = "Quux")]
     pub fn quux(
         &mut self,
-    ) -> ::device_driver::BufferOperation<'_, Self, i8, ::device_driver::RW>
+    ) -> ::device_driver::BufferOperation<'_, Self, i8, ::device_driver::RW, ()>
     where
         I: ::device_driver::BufferInterfaceBase<AddressType = i8>,
     {
@@ -128,8 +128,7 @@ impl core::fmt::Debug for FooFieldSet {
 #[cfg(feature = "defmt")]
 impl defmt::Format for FooFieldSet {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "FooFieldSet {{ ");
-        defmt::write!(f, "}}");
+        defmt::write!(f, "FooFieldSet {{ }}",);
     }
 }
 impl core::ops::BitAnd for FooFieldSet {

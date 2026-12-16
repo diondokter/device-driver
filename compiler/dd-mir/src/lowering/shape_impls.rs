@@ -4,7 +4,7 @@ use crate::{
     lowering::{LowerResult, PropertyInfo, PropertyName, SetterArgs, Shape, lower_node},
     model::{
         Block, Buffer, Command, Device, Enum, EnumValue, EnumVariant, Extern, Field, FieldId,
-        FieldSet, FieldSetId, FieldsetRef, Manifest, ObjectId, Register, TypeConversion,
+        FieldSet, FieldSetId, FieldsetRef, Manifest, NodeInfo, ObjectId, Register, TypeConversion,
     },
 };
 use convert_case::Boundary;
@@ -47,14 +47,14 @@ pub(crate) fn ast_example() -> &'static AstExample {
                     short_properties: Vec::new(),
                     sub_nodes: Vec::new(),
                     body_span: None,
-                    span: Span::empty(),
+                    span: Span::dummy(),
                 });
 
                 (NodeType::from_str(nt).unwrap(), node)
             })
             .collect();
 
-        let ast = Ast::new(None, arena, Span::empty());
+        let ast = Ast::new(None, arena, Span::dummy());
 
         AstExample { ast, node_examples }
     });
@@ -257,20 +257,8 @@ If this value is specified, then it permits bulk register reads and writes.",
         // Ignore, since we as the manifest will own the objects outright
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span> {
-        &mut self.properties_span
-    }
-
-    fn short_properties_span(&mut self) -> &mut Span {
-        &mut self.short_properties_span
-    }
-
-    fn body_span(&mut self) -> &mut Option<Span> {
-        &mut self.body_span
-    }
-
-    fn span(&mut self) -> &mut Span {
-        &mut self.span
+    fn node_info(&mut self) -> &mut NodeInfo {
+        &mut self.node_info
     }
 
     fn add_to_manifest(self, _manifest: &mut Manifest) -> ObjectId {
@@ -294,10 +282,7 @@ If this value is specified, then it permits bulk register reads and writes.",
             enum_variants: _, // Keep old
             externs: _,       // Keep old
             parent_map: _,    // Keep old
-            short_properties_span,
-            properties_span,
-            body_span,
-            span,
+            node_info,
         } = manifest;
 
         *description = self.description;
@@ -305,10 +290,7 @@ If this value is specified, then it permits bulk register reads and writes.",
         *default_access = self.default_access;
         *config = self.config;
 
-        *short_properties_span = self.short_properties_span;
-        *properties_span = self.properties_span;
-        *body_span = self.body_span;
-        *span = self.span;
+        *node_info = self.node_info;
     }
 }
 
@@ -529,20 +511,8 @@ If this is not specified, the address offset defaults to 0.",
         self.children.push(object);
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span> {
-        &mut self.properties_span
-    }
-
-    fn short_properties_span(&mut self) -> &mut Span {
-        &mut self.short_properties_span
-    }
-
-    fn body_span(&mut self) -> &mut Option<Span> {
-        &mut self.body_span
-    }
-
-    fn span(&mut self) -> &mut Span {
-        &mut self.span
+    fn node_info(&mut self) -> &mut NodeInfo {
+        &mut self.node_info
     }
 
     fn add_to_manifest(self, manifest: &mut Manifest) -> ObjectId {
@@ -629,20 +599,8 @@ If this is not desired, then keep the address offset at 0.",
         Some(&mut self.repeat)
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span> {
-        &mut self.properties_span
-    }
-
-    fn short_properties_span(&mut self) -> &mut Span {
-        &mut self.short_properties_span
-    }
-
-    fn body_span(&mut self) -> &mut Option<Span> {
-        &mut self.body_span
-    }
-
-    fn span(&mut self) -> &mut Span {
-        &mut self.span
+    fn node_info(&mut self) -> &mut NodeInfo {
+        &mut self.node_info
     }
 
     fn add_to_manifest(self, manifest: &mut Manifest) -> ObjectId {
@@ -790,7 +748,7 @@ The value can be expressed in two ways:
                             Expression::SubNode(sub_node) => {
                                 let result = lower_node(
                                     manifest,
-                                    ast.node( *sub_node),
+                                    *sub_node,
                                     Some(NodeType::Register.with_span(node.node_type.span)),
                                     Some(Ident::new(r.name.original(), r.name.span)),
                                     &[NodeType::FieldSet],
@@ -829,20 +787,8 @@ The value can be expressed in two ways:
         Some(&mut self.repeat)
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span> {
-        &mut self.properties_span
-    }
-
-    fn short_properties_span(&mut self) -> &mut Span {
-        &mut self.short_properties_span
-    }
-
-    fn body_span(&mut self) -> &mut Option<Span> {
-        &mut self.body_span
-    }
-
-    fn span(&mut self) -> &mut Span {
-        &mut self.span
+    fn node_info(&mut self) -> &mut NodeInfo {
+        &mut self.node_info
     }
 
     fn add_to_manifest(self, manifest: &mut Manifest) -> ObjectId {
@@ -956,20 +902,8 @@ impl Shape for FieldSet {
         self.fields.push(field);
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span> {
-        &mut self.properties_span
-    }
-
-    fn short_properties_span(&mut self) -> &mut Span {
-        &mut self.short_properties_span
-    }
-
-    fn body_span(&mut self) -> &mut Option<Span> {
-        &mut self.body_span
-    }
-
-    fn span(&mut self) -> &mut Span {
-        &mut self.span
+    fn node_info(&mut self) -> &mut NodeInfo {
+        &mut self.node_info
     }
 
     fn add_to_manifest(self, manifest: &mut Manifest) -> ObjectId {
@@ -1046,20 +980,8 @@ impl Shape for Extern {
         Some(&mut self.base_type)
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span> {
-        &mut self.properties_span
-    }
-
-    fn short_properties_span(&mut self) -> &mut Span {
-        &mut self.short_properties_span
-    }
-
-    fn body_span(&mut self) -> &mut Option<Span> {
-        &mut self.body_span
-    }
-
-    fn span(&mut self) -> &mut Span {
-        &mut self.span
+    fn node_info(&mut self) -> &mut NodeInfo {
+        &mut self.node_info
     }
 
     fn add_to_manifest(self, manifest: &mut Manifest) -> ObjectId {
@@ -1123,20 +1045,12 @@ impl Shape for Buffer {
         &MAP
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span> {
-        &mut self.properties_span
+    fn repeat(&mut self) -> Option<&mut Option<Repeat>> {
+        Some(&mut self.repeat)
     }
 
-    fn short_properties_span(&mut self) -> &mut Span {
-        &mut self.short_properties_span
-    }
-
-    fn body_span(&mut self) -> &mut Option<Span> {
-        &mut self.body_span
-    }
-
-    fn span(&mut self) -> &mut Span {
-        &mut self.span
+    fn node_info(&mut self) -> &mut NodeInfo {
+        &mut self.node_info
     }
 
     fn add_to_manifest(self, manifest: &mut Manifest) -> ObjectId {
@@ -1203,7 +1117,13 @@ impl Shape for Enum {
                                 Expression::Auto => EnumValue::Unspecified,
                                 _ => unreachable!(),
                             },
-                            span: property.span,
+                            node_info: NodeInfo {
+                                node_id: None,
+                                short_properties_span: Span::dummy(),
+                                properties_span: None,
+                                body_span: None,
+                                span: property.span
+                            },
                         });
                         enum_value.variants.push(variant_id);
 
@@ -1219,20 +1139,8 @@ impl Shape for Enum {
         Some(&mut self.base_type)
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span> {
-        &mut self.properties_span
-    }
-
-    fn short_properties_span(&mut self) -> &mut Span {
-        &mut self.short_properties_span
-    }
-
-    fn body_span(&mut self) -> &mut Option<Span> {
-        &mut self.body_span
-    }
-
-    fn span(&mut self) -> &mut Span {
-        &mut self.span
+    fn node_info(&mut self) -> &mut NodeInfo {
+        &mut self.node_info
     }
 
     fn add_to_manifest(self, manifest: &mut Manifest) -> ObjectId {
@@ -1321,7 +1229,7 @@ impl Shape for Command {
                             Expression::SubNode(sub_node) => {
                                 let result = lower_node(
                                     manifest,
-                                    ast.node(*sub_node),
+                                    *sub_node,
                                     Some(NodeType::Register.with_span(node.node_type.span)),
                                     Some(Ident::new(command.name.original(), command.name.span)),
                                     &[NodeType::FieldSet],
@@ -1384,7 +1292,7 @@ impl Shape for Command {
                             Expression::SubNode(sub_node) => {
                                 let result = lower_node(
                                     manifest,
-                                    ast.node(*sub_node),
+                                    *sub_node,
                                     Some(NodeType::Register.with_span(node.node_type.span)),
                                     Some(Ident::new(command.name.original(), command.name.span)),
                                     &[NodeType::FieldSet],
@@ -1426,20 +1334,8 @@ impl Shape for Command {
         Some(&mut self.repeat)
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span> {
-        &mut self.properties_span
-    }
-
-    fn short_properties_span(&mut self) -> &mut Span {
-        &mut self.short_properties_span
-    }
-
-    fn body_span(&mut self) -> &mut Option<Span> {
-        &mut self.body_span
-    }
-
-    fn span(&mut self) -> &mut Span {
-        &mut self.span
+    fn node_info(&mut self) -> &mut NodeInfo {
+        &mut self.node_info
     }
 
     fn add_to_manifest(self, manifest: &mut Manifest) -> ObjectId {
@@ -1547,20 +1443,8 @@ impl Shape for Field {
         Some(&mut self.repeat)
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span> {
-        &mut self.properties_span
-    }
-
-    fn short_properties_span(&mut self) -> &mut Span {
-        &mut self.short_properties_span
-    }
-
-    fn body_span(&mut self) -> &mut Option<Span> {
-        &mut self.body_span
-    }
-
-    fn span(&mut self) -> &mut Span {
-        &mut self.span
+    fn node_info(&mut self) -> &mut NodeInfo {
+        &mut self.node_info
     }
 
     fn add_to_manifest(self, manifest: &mut Manifest) -> ObjectId {

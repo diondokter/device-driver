@@ -212,8 +212,7 @@ impl LanguageServer for Backend {
             return Ok(None);
         };
 
-        let root_node_symbol =
-            document_symbol::get_node_symbol(document.ast().node(root_node), document);
+        let root_node_symbol = document_symbol::get_node_symbol(root_node, document);
 
         let elapsed = start.elapsed();
         self.client

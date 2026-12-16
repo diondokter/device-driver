@@ -341,8 +341,7 @@ impl core::fmt::Debug for Foo {
 #[cfg(feature = "defmt")]
 impl defmt::Format for Foo {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "Foo {{ ");
-        defmt::write!(f, "}}");
+        defmt::write!(f, "Foo {{ }}",);
     }
 }
 impl core::ops::BitAnd for Foo {

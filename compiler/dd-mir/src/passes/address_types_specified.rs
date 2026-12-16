@@ -41,7 +41,7 @@ impl Pass for AddressTypesSpecified {
                     diagnostics.add(AddressTypeUndefined {
                         object_name: object.name_span(),
                         device: device.name.span,
-                        properties_span: device.properties_span,
+                        properties_span: device.node_info.properties_span,
                         object_type: "register",
                     });
                     register_removals.insert(device_id.into());
@@ -62,7 +62,7 @@ impl Pass for AddressTypesSpecified {
                     diagnostics.add(AddressTypeUndefined {
                         object_name: object.name_span(),
                         device: device.name.span,
-                        properties_span: device.properties_span,
+                        properties_span: device.node_info.properties_span,
                         object_type: "command",
                     });
                     command_removals.insert(device_id.into());
@@ -83,7 +83,7 @@ impl Pass for AddressTypesSpecified {
                     diagnostics.add(AddressTypeUndefined {
                         object_name: object.name_span(),
                         device: device.name.span,
-                        properties_span: device.properties_span,
+                        properties_span: device.node_info.properties_span,
                         object_type: "buffer",
                     });
                     buffer_removals.insert(device_id.into());

@@ -132,7 +132,7 @@ fn correlate_operation(
                     match &repeat.source.value {
                         RepeatSource::Count(_) => Some(num.to_string()),
                         RepeatSource::Enum(identifier_ref) => {
-                            let repeat_enum = manifest.search_object(identifier_ref).ok_or_else(|| {
+                            let repeat_enum = manifest.find_object(identifier_ref).ok_or_else(|| {
                                 DynError::new(
                                     "could not find repeat enum. Are we looking at the correct manifest?",
                                 )
@@ -156,12 +156,12 @@ fn correlate_operation(
                         .read_data
                         .is_empty()
                         .not()
-                        .then(|| manifest.search_fieldset(&register.field_set_ref).unwrap()),
+                        .then(|| manifest.find_fieldset_by_ref(&register.field_set_ref).unwrap()),
                     write_fs: operation
                         .write_data
                         .is_empty()
                         .not()
-                        .then(|| manifest.search_fieldset(&register.field_set_ref).unwrap()),
+                        .then(|| manifest.find_fieldset_by_ref(&register.field_set_ref).unwrap()),
                     object_type: ObjectType::Register,
                 }),
                 Object::Command(command) => Ok(ActionInfo {
@@ -170,11 +170,11 @@ fn correlate_operation(
                     read_fs: command
                         .field_set_ref_out
                         .as_ref()
-                        .map(|fs_ref| manifest.search_fieldset(&fs_ref.value).unwrap()),
+                        .map(|fs_ref| manifest.find_fieldset_by_ref(&fs_ref.value).unwrap()),
                     write_fs: command
                         .field_set_ref_in
                         .as_ref()
-                        .map(|fs_ref| manifest.search_fieldset(&fs_ref.value).unwrap()),
+                        .map(|fs_ref| manifest.find_fieldset_by_ref(&fs_ref.value).unwrap()),
                     object_type: ObjectType::Command,
                 }),
                 Object::Buffer(buffer) => Ok(ActionInfo {

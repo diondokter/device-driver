@@ -23,7 +23,7 @@ impl Pass for FieldsetRefsValid {
             let fieldset_refs = object.fieldset_refs();
 
             for fieldset_ref in fieldset_refs {
-                if manifest.search_fieldset(&fieldset_ref).is_some() {
+                if manifest.find_fieldset_by_ref(&fieldset_ref).is_some() {
                     continue;
                 }
 
@@ -42,7 +42,7 @@ impl Pass for FieldsetRefsValid {
                 diagnostics.add(InvalidFieldsetRef {
                     reference: fieldset_ref.span,
                     pointee: manifest
-                        .search_object(&id_ref)
+                        .find_object(&id_ref)
                         .map(|found_object| found_object.name_span()),
                 });
 

@@ -68,11 +68,16 @@ pub fn decode_fieldset(
             .as_ref()
             .map(|repeat| match &repeat.source.value {
                 RepeatSource::Count(non_zero) => (0..non_zero.get())
-                    .map(|index| (index as i128 * repeat.stride.value, Some(index.to_string())))
+                    .map(|index| {
+                        (
+                            index as i128 * repeat.stride.as_explicit().unwrap().value,
+                            Some(index.to_string()),
+                        )
+                    })
                     .collect(),
                 RepeatSource::Enum(identifier_ref) => {
                     let enum_model = manifest
-                        .search_object(identifier_ref)
+                        .find_object(identifier_ref)
                         .unwrap()
                         .as_enum()
                         .unwrap();
@@ -80,7 +85,7 @@ pub fn decode_fieldset(
                         .iter_variants_with_discriminant(&manifest.enum_variants)
                         .map(|(index, variant_id)| {
                             (
-                                index * repeat.stride.value,
+                                index * repeat.stride.as_explicit().unwrap().value,
                                 Some(
                                     manifest
                                         .enum_variants
@@ -140,7 +145,9 @@ pub fn decode_field(
     value: FieldBaseValue,
 ) -> DecodedField {
     let converted_value = if let Some(conversion) = &field_model.field_conversion {
-        let target_type = manifest.search_type(&conversion.type_ref.value).unwrap();
+        let target_type = manifest
+            .find_type_by_ref(&conversion.type_ref.value)
+            .unwrap();
         match target_type {
             Object::Enum(e) => match decode_enum(manifest, e, value.as_integer().unwrap()) {
                 Ok(active_variant) => Some(format!("{}::{active_variant}", e.name.original())),

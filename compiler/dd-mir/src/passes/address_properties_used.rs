@@ -49,7 +49,7 @@ impl Pass for AddressPropertiesUsed {
             }
 
             if let Some(register_address_type) = device.device_config.register_address_type {
-                if device.span.overlaps(register_address_type.span) {
+                if device.node_info.span.overlaps(register_address_type.span) {
                     // This register address type is defined on the device
                     if !has_register_child {
                         diagnostics.add(UnusedAddressProperty {
@@ -65,7 +65,7 @@ impl Pass for AddressPropertiesUsed {
                 }
             }
             if let Some(command_address_type) = device.device_config.command_address_type {
-                if device.span.overlaps(command_address_type.span) {
+                if device.node_info.span.overlaps(command_address_type.span) {
                     // This command address type is defined on the device
                     if !has_command_child {
                         diagnostics.add(UnusedAddressProperty {
@@ -81,7 +81,7 @@ impl Pass for AddressPropertiesUsed {
                 }
             }
             if let Some(buffer_address_type) = device.device_config.buffer_address_type {
-                if device.span.overlaps(buffer_address_type.span) {
+                if device.node_info.span.overlaps(buffer_address_type.span) {
                     // This buffer address type is defined on the device
                     if !has_buffer_child {
                         diagnostics.add(UnusedAddressProperty {
@@ -97,7 +97,7 @@ impl Pass for AddressPropertiesUsed {
                 }
             }
             if let Some(register_address_mode) = device.device_config.register_address_mode {
-                if device.span.overlaps(register_address_mode.span) {
+                if device.node_info.span.overlaps(register_address_mode.span) {
                     // This register address mode is defined on the device
                     if !has_register_child {
                         diagnostics.add(UnusedAddressProperty {

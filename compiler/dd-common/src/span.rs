@@ -10,12 +10,16 @@ pub struct Span {
 }
 
 impl Span {
-    pub const fn empty() -> Self {
+    pub const fn dummy() -> Self {
         Self { start: 0, end: 0 }
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_dummy(&self) -> bool {
         self.start == 0 && self.end == 0
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
     }
 
     pub fn len(&self) -> u32 {
@@ -25,7 +29,7 @@ impl Span {
     /// Return self if not empty, or the other span if self is empty
     #[must_use]
     pub fn or(&self, other: Self) -> Self {
-        if self.is_empty() { other } else { *self }
+        if self.is_dummy() { other } else { *self }
     }
 
     /// Get the combined span that encompasses both spans.

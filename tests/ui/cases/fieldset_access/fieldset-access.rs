@@ -211,10 +211,10 @@ impl core::fmt::Debug for FooRoFieldSet {
 #[cfg(feature = "defmt")]
 impl defmt::Format for FooRoFieldSet {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "FooRoFieldSet {{ ");
-        defmt::write!(f, "value_ro: {=u16}, ", & self.value_ro());
-        defmt::write!(f, "value_rw: {=i16}, ", & self.value_rw());
-        defmt::write!(f, "}}");
+        defmt::write!(
+            f, "FooRoFieldSet {{ value_ro: {=u16}, value_rw: {=i16} }}", & self
+            .value_ro(), & self.value_rw(),
+        );
     }
 }
 impl core::ops::BitAnd for FooRoFieldSet {
@@ -363,10 +363,10 @@ impl core::fmt::Debug for FooRwFieldSet {
 #[cfg(feature = "defmt")]
 impl defmt::Format for FooRwFieldSet {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "FooRwFieldSet {{ ");
-        defmt::write!(f, "value_ro: {=u16}, ", & self.value_ro());
-        defmt::write!(f, "value_rw: {=i16}, ", & self.value_rw());
-        defmt::write!(f, "}}");
+        defmt::write!(
+            f, "FooRwFieldSet {{ value_ro: {=u16}, value_rw: {=i16} }}", & self
+            .value_ro(), & self.value_rw(),
+        );
     }
 }
 impl core::ops::BitAnd for FooRwFieldSet {
@@ -515,10 +515,10 @@ impl core::fmt::Debug for FooWoFieldSet {
 #[cfg(feature = "defmt")]
 impl defmt::Format for FooWoFieldSet {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "FooWoFieldSet {{ ");
-        defmt::write!(f, "value_ro: {=u16}, ", & self.value_ro());
-        defmt::write!(f, "value_rw: {=i16}, ", & self.value_rw());
-        defmt::write!(f, "}}");
+        defmt::write!(
+            f, "FooWoFieldSet {{ value_ro: {=u16}, value_rw: {=i16} }}", & self
+            .value_ro(), & self.value_rw(),
+        );
     }
 }
 impl core::ops::BitAnd for FooWoFieldSet {

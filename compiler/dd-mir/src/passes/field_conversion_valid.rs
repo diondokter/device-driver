@@ -33,7 +33,7 @@ impl Pass for FieldConversionValid {
 
         for (field_id, field) in manifest.fields.iter_enumerated() {
             if let Some(conversion) = field.field_conversion.as_ref() {
-                let target_object = manifest.search_type(&conversion.type_ref);
+                let target_object = manifest.find_type_by_ref(&conversion.type_ref);
 
                 match target_object {
                     Some(Object::Enum(target_enum)) => {

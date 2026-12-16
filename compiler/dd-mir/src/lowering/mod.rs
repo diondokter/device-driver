@@ -8,14 +8,14 @@ use std::{
 use crate::{
     lowering::shape_impls::ast_example,
     model::{
-        Block, Buffer, Command, Device, Enum, Extern, Field, FieldSet, Manifest, Object, ObjectId,
-        Register, TypeConversion, TypeRef,
+        Block, Buffer, Command, Device, Enum, Extern, Field, FieldSet, Manifest, NodeInfo, Object,
+        ObjectId, Register, TypeConversion, TypeRef,
     },
 };
 use device_driver_common::{
     identifier::{Identifier, IdentifierRef, Namespace, Type},
     interner::{Istr, StrExt},
-    span::{Span, SpanExt, Spanned},
+    span::{SpanExt, Spanned},
     specifiers::{BaseType, NodeType, Repeat, RepeatSource},
 };
 use device_driver_diagnostics::{
@@ -27,7 +27,7 @@ use device_driver_diagnostics::{
         InvalidTypeSpecifier, MissingRequiredProperty, UnknownNodeType,
     },
 };
-use device_driver_parser::{Ast, Expression, Ident, Node, Property};
+use device_driver_parser::{Ast, Expression, Ident, Node, NodeId, Property};
 use itertools::Itertools;
 
 #[cfg(feature = "gen-docs")]
@@ -43,7 +43,7 @@ pub fn lower(ast: &Ast, diagnostics: &mut Diagnostics) -> Manifest {
 
     let result = lower_node(
         &mut manifest,
-        ast.node(root_node),
+        root_node,
         None,
         None,
         &[NodeType::Manifest, NodeType::Device],
@@ -65,14 +65,10 @@ pub fn lower(ast: &Ast, diagnostics: &mut Diagnostics) -> Manifest {
                 .clone()
                 .cast_unchecked()
                 .with_span(device.name.span);
-            let manifest_short_properties_span = device.short_properties_span;
-            let manifest_properties_span = device.properties_span;
-            let manifest_span = device.span;
+            let manifest_node_info = device.node_info.clone();
 
             manifest.name = manifest_name;
-            manifest.short_properties_span = manifest_short_properties_span;
-            manifest.properties_span = manifest_properties_span;
-            manifest.span = manifest_span;
+            manifest.node_info = manifest_node_info;
 
             manifest
         }
@@ -92,13 +88,15 @@ enum LowerResult {
 
 fn lower_node(
     manifest: &mut Manifest,
-    node: &Node,
+    node_id: NodeId,
     parent_node_type: Option<Spanned<NodeType>>,
     parent_node_name: Option<Ident>,
     allowed_node_types: &[NodeType],
     ast: &Ast,
     diagnostics: &mut Diagnostics,
 ) -> LowerResult {
+    let node = ast.node(node_id);
+
     let Ok(node_type) = NodeType::from_str(node.node_type.val.as_str()) else {
         diagnostics.add(UnknownNodeType {
             node_type: node.node_type.span,
@@ -119,34 +117,34 @@ fn lower_node(
 
     let result = match node_type.value {
         NodeType::Manifest => {
-            parse_node_to_shape::<Manifest>(manifest, node, parent_node_name, ast, diagnostics)
+            parse_node_to_shape::<Manifest>(manifest, node_id, parent_node_name, ast, diagnostics)
         }
         NodeType::Device => {
-            parse_node_to_shape::<Device>(manifest, node, parent_node_name, ast, diagnostics)
+            parse_node_to_shape::<Device>(manifest, node_id, parent_node_name, ast, diagnostics)
         }
         NodeType::Block => {
-            parse_node_to_shape::<Block>(manifest, node, parent_node_name, ast, diagnostics)
+            parse_node_to_shape::<Block>(manifest, node_id, parent_node_name, ast, diagnostics)
         }
         NodeType::Register => {
-            parse_node_to_shape::<Register>(manifest, node, parent_node_name, ast, diagnostics)
+            parse_node_to_shape::<Register>(manifest, node_id, parent_node_name, ast, diagnostics)
         }
         NodeType::Command => {
-            parse_node_to_shape::<Command>(manifest, node, parent_node_name, ast, diagnostics)
+            parse_node_to_shape::<Command>(manifest, node_id, parent_node_name, ast, diagnostics)
         }
         NodeType::Buffer => {
-            parse_node_to_shape::<Buffer>(manifest, node, parent_node_name, ast, diagnostics)
+            parse_node_to_shape::<Buffer>(manifest, node_id, parent_node_name, ast, diagnostics)
         }
         NodeType::FieldSet => {
-            parse_node_to_shape::<FieldSet>(manifest, node, parent_node_name, ast, diagnostics)
+            parse_node_to_shape::<FieldSet>(manifest, node_id, parent_node_name, ast, diagnostics)
         }
         NodeType::Enum => {
-            parse_node_to_shape::<Enum>(manifest, node, parent_node_name, ast, diagnostics)
+            parse_node_to_shape::<Enum>(manifest, node_id, parent_node_name, ast, diagnostics)
         }
         NodeType::Extern => {
-            parse_node_to_shape::<Extern>(manifest, node, parent_node_name, ast, diagnostics)
+            parse_node_to_shape::<Extern>(manifest, node_id, parent_node_name, ast, diagnostics)
         }
         NodeType::Field => {
-            parse_node_to_shape::<Field>(manifest, node, parent_node_name, ast, diagnostics)
+            parse_node_to_shape::<Field>(manifest, node_id, parent_node_name, ast, diagnostics)
         }
     };
 
@@ -173,7 +171,7 @@ fn lower_node(
 
 fn parse_node_to_shape<S: Shape>(
     manifest: &mut Manifest,
-    node: &Node,
+    node_id: NodeId,
     parent_node_name: Option<Ident>,
     ast: &Ast,
     diagnostics: &mut Diagnostics,
@@ -181,9 +179,11 @@ fn parse_node_to_shape<S: Shape>(
     let mut target = S::default();
     let mut sibling_objects = Vec::new();
     let mut error = false;
+    let node = ast.node(node_id);
 
-    *target.span() = node.non_docs_span();
-    *target.body_span() = node.body_span;
+    target.node_info().node_id = Some(node_id);
+    target.node_info().span = node.non_docs_span();
+    target.node_info().body_span = node.body_span;
 
     // Doc comments
 
@@ -244,7 +244,7 @@ fn parse_node_to_shape<S: Shape>(
                     }
                 }
                 .with_span(node_repeat.source.span),
-                stride: (node_repeat.stride.value as i128).with_span(node_repeat.stride.span),
+                stride: node_repeat.stride,
                 span: node_repeat.span,
             })
         }
@@ -291,7 +291,7 @@ fn parse_node_to_shape<S: Shape>(
                     device_driver_parser::TypeConversion::Subnode(sub_node) => {
                         let sub_node = lower_node(
                             manifest,
-                            ast.node(*sub_node),
+                            *sub_node,
                             Some(NodeType::Field.with_span(node.node_type.span)),
                             Some(node.name),
                             &[NodeType::Enum, NodeType::Extern],
@@ -331,9 +331,10 @@ fn parse_node_to_shape<S: Shape>(
     let mut removed_properties = HashMap::new();
     let mut removed_short_properties = HashMap::new();
     for property in &node.properties {
-        *target.properties_span() = Some(
+        target.node_info().properties_span = Some(
             target
-                .properties_span()
+                .node_info()
+                .properties_span
                 .unwrap_or(property.span)
                 .to(property.span),
         );
@@ -423,8 +424,8 @@ fn parse_node_to_shape<S: Shape>(
             removed_properties.insert(property.name.val, property.name.span);
         }
     }
-    if target.properties_span().is_none() {
-        *target.properties_span() = node
+    if target.node_info().properties_span.is_none() {
+        target.node_info().properties_span = node
             .sub_nodes
             .iter()
             .map(|n| ast.node(*n).non_docs_span())
@@ -432,8 +433,9 @@ fn parse_node_to_shape<S: Shape>(
     }
 
     for short_property in node.short_properties.iter() {
-        *target.short_properties_span() = target
-            .short_properties_span()
+        target.node_info().short_properties_span = target
+            .node_info()
+            .short_properties_span
             .or(short_property.span)
             .to(short_property.span);
 
@@ -500,8 +502,8 @@ fn parse_node_to_shape<S: Shape>(
             possible_properties.remove(possible_properties.element_offset(property_info).unwrap());
         }
     }
-    if target.short_properties_span().is_empty() {
-        *target.short_properties_span() = node
+    if target.node_info().short_properties_span.is_dummy() {
+        target.node_info().short_properties_span = node
             .repeat
             .map(|r| r.span)
             .unwrap_or_default()
@@ -537,9 +539,9 @@ fn parse_node_to_shape<S: Shape>(
                     .map(|e| e.print_formatted(&ast_example().ast))
                     .collect(),
                 properties_span: if short {
-                    Some(*target.short_properties_span())
+                    Some(target.node_info().short_properties_span)
                 } else {
-                    *target.properties_span()
+                    target.node_info().properties_span
                 },
             });
         }
@@ -552,7 +554,7 @@ fn parse_node_to_shape<S: Shape>(
         for sub_node in node.sub_nodes.iter() {
             let sub_node_result = lower_node(
                 manifest,
-                ast.node(*sub_node),
+                *sub_node,
                 Some(S::NODE_TYPE.with_span(node.node_type.span)),
                 None,
                 supported_subnodes,
@@ -633,10 +635,7 @@ trait Shape: Default + 'static {
         None
     }
 
-    fn properties_span(&mut self) -> &mut Option<Span>;
-    fn short_properties_span(&mut self) -> &mut Span;
-    fn body_span(&mut self) -> &mut Option<Span>;
-    fn span(&mut self) -> &mut Span;
+    fn node_info(&mut self) -> &mut NodeInfo;
 
     fn add_to_manifest(self, manifest: &mut Manifest) -> ObjectId;
     fn become_manifest(self, _manifest: &mut Manifest) {

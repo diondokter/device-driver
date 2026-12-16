@@ -1,2 +1,3 @@
 (BracketOpen ((Num<NonZero<u32>>
-  | Ident) (Stride Num<i32>))) BracketClose
+  | Ident) [ Stride (Num<i32>
+  | Underscore) ])) BracketClose

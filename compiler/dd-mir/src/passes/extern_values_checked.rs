@@ -40,7 +40,7 @@ impl Pass for ExternValuesChecked {
                 None => {
                     diagnostics.add(ExternInvalidBaseType {
                         extern_name: extern_value.name.span,
-                        base_type: (!extern_value.base_type.span.is_empty())
+                        base_type: (!extern_value.base_type.span.is_dummy())
                             .then_some(extern_value.base_type.span),
                     });
                     removals.insert(extern_value_id.into());

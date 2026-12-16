@@ -158,7 +158,7 @@ impl<I> D<I> {
     #[doc(alias = "G")]
     pub fn g(
         &mut self,
-    ) -> ::device_driver::BufferOperation<'_, Self, u8, ::device_driver::RW>
+    ) -> ::device_driver::BufferOperation<'_, Self, u8, ::device_driver::RW, ()>
     where
         I: ::device_driver::BufferInterfaceBase<AddressType = u8>,
     {
@@ -228,8 +228,7 @@ impl core::fmt::Debug for A {
 #[cfg(feature = "defmt")]
 impl defmt::Format for A {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "A {{ ");
-        defmt::write!(f, "}}");
+        defmt::write!(f, "A {{ }}",);
     }
 }
 impl core::ops::BitAnd for A {
@@ -349,9 +348,7 @@ impl core::fmt::Debug for F {
 #[cfg(feature = "defmt")]
 impl defmt::Format for F {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "F {{ ");
-        defmt::write!(f, "a: {=bool}, ", & self.a());
-        defmt::write!(f, "}}");
+        defmt::write!(f, "F {{ a: {=bool} }}", & self.a(),);
     }
 }
 impl core::ops::BitAnd for F {

@@ -159,7 +159,7 @@ fn get_method(
             ..
         }) => {
             let field_set = manifest
-                .search_fieldset(field_set_ref)
+                .find_fieldset_by_ref(field_set_ref)
                 .ok_or(DynError::new(format!(
                     "fieldset {field_set_ref} could not be found",
                 )))?;
@@ -195,7 +195,7 @@ fn get_method(
                 .as_ref()
                 .map(|id_ref| {
                     manifest
-                        .search_fieldset(id_ref)
+                        .find_fieldset_by_ref(id_ref)
                         .ok_or(DynError::new(format!(
                             "fieldset {id_ref} could not be found",
                         )))
@@ -205,7 +205,7 @@ fn get_method(
                 .as_ref()
                 .map(|id_ref| {
                     manifest
-                        .search_fieldset(id_ref)
+                        .find_fieldset_by_ref(id_ref)
                         .ok_or(DynError::new(format!(
                             "fieldset {id_ref} could not be found",
                         )))
@@ -231,15 +231,13 @@ fn get_method(
             name,
             access,
             address,
-            short_properties_span: _,
-            properties_span: _,
-            body_span: _,
-            span: _,
+            repeat,
+            node_info: _,
         }) => Some(lir::BlockMethod {
             description: *description,
             name: name.value.clone(),
             address: address.value,
-            repeat: lir::Repeat::None, // Buffers can't be repeated (for now?)
+            repeat: repeat_to_method_kind(repeat, manifest),
             method_type: lir::BlockMethodType::Buffer {
                 access: access.ok_or_else(|| DynError::new("access is not set"))?,
             },
@@ -301,10 +299,7 @@ fn transform_field(manifest: &mir::Manifest, field: &mir::Field) -> Result<lir::
         field_conversion,
         field_address,
         repeat,
-        short_properties_span: _,
-        properties_span: _,
-        body_span: _,
-        span: _,
+        node_info: _,
     } = field;
 
     let (base_type, conversion_method) = match (base_type.value, field_conversion) {
@@ -328,7 +323,7 @@ fn transform_field(manifest: &mir::Manifest, field: &mir::Field) -> Result<lir::
             let field_bits = field.field_address.len() as u32;
 
             let fc_identifier = manifest
-                .search_type(&fc.type_ref)
+                .find_type_by_ref(&fc.type_ref)
                 .ok_or_else(|| {
                     DynError::new(format!("{} existence checked in MIR pass", fc.type_ref))
                 })?
@@ -394,10 +389,7 @@ pub fn transform_enums(manifest: &mir::Manifest) -> Vec<lir::Enum> {
             base_type,
             size_bits: _,
             generation_style: _,
-            short_properties_span: _,
-            properties_span: _,
-            body_span: _,
-            span: _
+            node_info: _,
         } = e;
 
         let base_type = match base_type.value {
@@ -414,7 +406,7 @@ pub fn transform_enums(manifest: &mir::Manifest) -> Vec<lir::Enum> {
                     description,
                     name,
                     value,
-                    span: _
+                    node_info: _
                } = manifest.enum_variants.get(v).unwrap();
 
                 lir::EnumVariant {
@@ -448,7 +440,7 @@ fn repeat_to_method_kind(repeat: &Option<Repeat>, manifest: &mir::Manifest) -> l
             span: _,
         }) => lir::Repeat::Count {
             count: count.get(),
-            stride: stride.value,
+            stride: stride.as_explicit().unwrap().value,
         },
         Some(Repeat {
             source:
@@ -460,7 +452,7 @@ fn repeat_to_method_kind(repeat: &Option<Repeat>, manifest: &mir::Manifest) -> l
             span: _,
         }) => {
             let target_enum = manifest
-                .search_object(enum_name)
+                .find_object(enum_name)
                 .expect("Existence checked in MIR pass")
                 .as_enum()
                 .expect("checked in MIR pass");
@@ -479,7 +471,7 @@ fn repeat_to_method_kind(repeat: &Option<Repeat>, manifest: &mir::Manifest) -> l
                             .clone()
                     })
                     .collect(),
-                stride: stride.value,
+                stride: stride.as_explicit().unwrap().value,
             }
         }
         None => lir::Repeat::None,
@@ -506,10 +498,7 @@ impl<'o> From<&'o mir::Block> for BorrowedBlock<'o> {
             repeat,
             children: objects,
             default_access: _,
-            short_properties_span: _,
-            properties_span: _,
-            body_span: _,
-            span: _,
+            node_info: _,
         } = value;
 
         Self {

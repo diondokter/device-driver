@@ -166,26 +166,47 @@ impl core::fmt::Debug for {{field_set.name.to_case(Case::Pascal)}} {
 #[cfg(feature = "{{defmt_feature}}")]
 impl defmt::Format for {{field_set.name.to_case(Case::Pascal)}} {
     fn format(&self, f: defmt::Formatter) {
-        defmt::write!(f, "{{field_set.name.to_case(Case::Pascal)}} {% raw %}{{{% endraw %} ");
-
-        {% for field in field_set.fields %}
-            {% if field.access.is_readable() %}
-                {% match field.repeat %}
-                    {% when Repeat::None %}
-                        defmt::write!(f, "{{self::get_defmt_fmt_string(field)}}", &self.{{field.name.to_case(Case::Snake)}}());
-                    {% when Repeat::Count { count, .. } %}
-                        {% for index in 0..*count %}
-                            defmt::write!(f, "{{self::get_defmt_fmt_string(field)}}[{{index}}]", &self.{{field.name.to_case(Case::Snake)}}({{index}}));
-                        {% endfor %}
-                    {% when Repeat::Enum { enum_name, enum_variants, .. } %}
-                        {% for variant in enum_variants %}
-                            defmt::write!(f, "{{self::get_defmt_fmt_string(field)}}[{{variant.to_case(Case::Pascal)}}]", &self.{{field.name.to_case(Case::Snake)}}({{enum_name.to_case(Case::Pascal)}}::{{variant.to_case(Case::Pascal)}}));
-                        {% endfor %}
-                {% endmatch %}
-            {% endif %}
-        {% endfor %}
-
-        defmt::write!(f, "{% raw %}}}{% endraw %}");
+        defmt::write!(f,
+            "{{-field_set.name.to_case(Case::Pascal)}} {% raw -%}{{{%- endraw -%}
+                {%- for field in field_set.fields -%}
+                    {%- if field.access.is_readable() -%}
+                        {%- if loop.first -%}
+                            {%- raw%} {% endraw -%}
+                        {%- else  -%}
+                            {%- raw%}, {% endraw -%}
+                        {%- endif -%}
+                        {%- match field.repeat -%}
+                            {%- when Repeat::None -%}
+                                {{self::get_defmt_fmt_string(field)}}
+                            {%- when Repeat::Count { count, .. } -%}
+                                {%- for index in 0..*count -%}
+                                    {{self::get_defmt_fmt_string(field)}}[{{index}}]
+                                {%- endfor -%}
+                            {%- when Repeat::Enum { enum_name, enum_variants, .. } -%}
+                                {%- for variant in enum_variants -%}
+                                    {{self::get_defmt_fmt_string(field)}}[{{variant.to_case(Case::Pascal)}}]
+                                {%- endfor -%}
+                        {%- endmatch -%}
+                    {%- endif -%}
+                {%- endfor -%}
+            {%- raw %} }}{%- endraw -%}",
+            {% for field in field_set.fields %}
+                {% if field.access.is_readable() %}
+                    {% match field.repeat %}
+                        {% when Repeat::None %}
+                            &self.{{field.name.to_case(Case::Snake)}}(),
+                        {% when Repeat::Count { count, .. } %}
+                            {% for index in 0..*count %}
+                                &self.{{field.name.to_case(Case::Snake)}}({{index}}),
+                            {% endfor %}
+                        {% when Repeat::Enum { enum_name, enum_variants, .. } %}
+                            {% for variant in enum_variants %}
+                                &self.{{field.name.to_case(Case::Snake)}}({{enum_name.to_case(Case::Pascal)}}::{{variant.to_case(Case::Pascal)}}),
+                            {% endfor %}
+                    {% endmatch %}
+                {% endif %}
+            {% endfor %}
+        );
     }
 }
 {% endif %}

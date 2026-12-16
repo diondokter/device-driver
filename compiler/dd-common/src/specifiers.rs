@@ -294,8 +294,66 @@ impl Display for BaseType {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Repeat {
     pub source: Spanned<RepeatSource>,
-    pub stride: Spanned<i128>,
+    pub stride: Stride,
     pub span: Span,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stride {
+    /// An explicit number is given
+    Explicit { keyword: Span, value: Spanned<i128> },
+    /// Stride is specified, but with an auto (`_`)
+    Auto { keyword: Span, underscore: Span },
+    /// No stride is specified
+    Unspecified {
+        /// The span at which the specification could be inserted
+        insertion_span: Span,
+    },
+}
+
+impl Default for Stride {
+    fn default() -> Self {
+        Self::Unspecified {
+            insertion_span: Span::default(),
+        }
+    }
+}
+
+impl Stride {
+    pub fn as_explicit(&self) -> Option<&Spanned<i128>> {
+        if let Self::Explicit { value, .. } = self {
+            Some(value)
+        } else {
+            None
+        }
+    }
+
+    pub fn keyword_span(&self) -> Option<Span> {
+        match self {
+            Stride::Explicit { keyword, .. } => Some(*keyword),
+            Stride::Auto { keyword, .. } => Some(*keyword),
+            Stride::Unspecified { .. } => None,
+        }
+    }
+
+    pub fn value_span(&self) -> Option<Span> {
+        match self {
+            Stride::Explicit { value, .. } => Some(value.span),
+            Stride::Auto { underscore, .. } => Some(*underscore),
+            Stride::Unspecified { .. } => None,
+        }
+    }
+
+    pub fn insertion_span(&self) -> Span {
+        match self {
+            Stride::Explicit { keyword, value } => keyword.until_end_of(value.span),
+            Stride::Auto {
+                keyword,
+                underscore,
+            } => keyword.to(*underscore),
+            Stride::Unspecified { insertion_span } => *insertion_span,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

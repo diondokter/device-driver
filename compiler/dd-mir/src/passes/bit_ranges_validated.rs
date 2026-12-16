@@ -16,7 +16,7 @@ pub struct BitRangesValidated;
 
 impl Pass for BitRangesValidated {
     const ASSUMPTIONS_MADE: &[Assumption] = &[
-        Assumption::RepeatStrideNonZero,
+        Assumption::RepeatStrideValid,
         Assumption::RepeatEnumRefValid,
         Assumption::NamesUnique,
         Assumption::LocalNamespacesAssigned,
@@ -91,12 +91,17 @@ fn validate_overlap(field_set: &FieldSet, manifest: &Manifest, diagnostics: &mut
         let field = manifest.fields.get(*field_id).unwrap();
         let (offsets, repeated) = get_repeat_iter(manifest, field);
 
-        'second_field: for second_field_id in field_set.fields.iter().skip(i + 1) {
+        'second_field: for second_field_id in field_set.fields.iter().skip(i) {
             let second_field = manifest.fields.get(*second_field_id).unwrap();
             let (second_offsets, second_repeated) = get_repeat_iter(manifest, second_field);
 
             for offset in &offsets {
                 for second_offset in &second_offsets {
+                    if field_id == second_field_id && offset == second_offset {
+                        // Of course we overlap with ourselves, so skip
+                        continue;
+                    }
+
                     if ranges_overlap(
                         &field.field_address,
                         *offset,
@@ -137,18 +142,20 @@ fn get_repeat_iter(manifest: &Manifest, field: &Field) -> (Vec<i128>, bool) {
         match &repeat.source.value {
             RepeatSource::Count(count) => (
                 (0..i128::from(count.get()))
-                    .map(move |count| count * stride.value)
+                    .map(move |count| count * stride.as_explicit().unwrap().value)
                     .collect(),
                 true,
             ),
             RepeatSource::Enum(enum_name) => (
                 manifest
-                    .search_object(enum_name)
+                    .find_object(enum_name)
                     .expect("Checked in earlier pass")
                     .as_enum()
                     .expect("Checked in earlier pass")
                     .iter_variants_with_discriminant(&manifest.enum_variants)
-                    .map(move |(discriminant, _)| discriminant * stride.value)
+                    .map(move |(discriminant, _)| {
+                        discriminant * stride.as_explicit().unwrap().value
+                    })
                     .collect(),
                 true,
             ),

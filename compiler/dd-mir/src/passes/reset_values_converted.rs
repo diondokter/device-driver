@@ -40,7 +40,7 @@ impl Pass for ResetValuesConverted {
 
         for (reg_id, reg) in manifest.registers.iter_enumerated() {
             let target_field_set = manifest
-                .search_fieldset(&reg.field_set_ref)
+                .find_fieldset_by_ref(&reg.field_set_ref)
                 .expect("All fieldset refs should already be checked and valid here");
 
             if let Some(reset_value) = reg.reset_value.as_ref() {
@@ -158,7 +158,7 @@ mod tests {
                 2,
                 ByteOrder::LE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             Some(ResetValue::Array(vec![0x34, 0x12]).with_dummy_span())
         );
@@ -172,7 +172,7 @@ mod tests {
                 2,
                 ByteOrder::BE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             Some(ResetValue::Array(vec![0x12, 0x34]).with_dummy_span())
         );
@@ -189,7 +189,7 @@ mod tests {
                 1,
                 ByteOrder::LE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             None
         );
@@ -204,7 +204,7 @@ mod tests {
                 1,
                 ByteOrder::BE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             None
         );
@@ -221,7 +221,7 @@ mod tests {
                 2,
                 ByteOrder::LE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             Some(ResetValue::Array(vec![0x12, 0x34]).with_dummy_span())
         );
@@ -237,7 +237,7 @@ mod tests {
                 2,
                 ByteOrder::LE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             None
         );
@@ -251,7 +251,7 @@ mod tests {
                 2,
                 ByteOrder::LE,
                 &mut diagnostics,
-                Span::empty()
+                Span::dummy()
             ),
             None
         );

@@ -121,7 +121,7 @@ fn get_defmt_fmt_string(field: &Field) -> String {
     };
 
     format!(
-        "{}: {{{}}}, ",
+        "{}: {{{}}}",
         field.name.to_case(Case::Snake),
         defmt_type_hint
     )
