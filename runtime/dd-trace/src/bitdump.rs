@@ -374,7 +374,7 @@ impl BitdumpFormatter {
             write!(f, "{right_border}  {YELLOW}{:02X}{RESET}", self.data[line])?;
 
             if let Some(data_diff) = self.data_diff.as_ref() {
-                write!(f, " {DIM}~ {YELLOW}{:02X}{RESET}", data_diff[line])?;
+                write!(f, " {DIM}◀ {YELLOW}{:02X}{RESET}", data_diff[line])?;
             }
         }
         writeln!(f)?;
@@ -445,11 +445,36 @@ impl BitdumpFormatter {
             .iter()
             .filter_map(|(_, f)| f.converted_value.as_ref().map(|cv| cv.len()))
             .max();
+        let max_base_value_diff_width = non_reserved
+            .iter()
+            .filter_map(|(_, f)| f.base_value_diff.as_ref().map(|cv| cv.len()))
+            .max();
+        let max_converted_value_diff_width = non_reserved
+            .iter()
+            .filter_map(|(_, f)| {
+                f.converted_value_diff
+                    .as_ref()
+                    .and_then(|cv| cv.as_ref().map(|cv| cv.len()))
+            })
+            .max();
+        let max_addr_width = non_reserved
+            .iter()
+            .map(|(_, f)| {
+                f.ranges[0].start.checked_ilog10().unwrap_or(0)
+                    + 1
+                    + f.ranges[0].end.checked_ilog10().unwrap_or(0)
+                    + 1
+                    + 1 // The `:`
+            })
+            .max()
+            .unwrap_or(0) as usize;
 
         for (i, (section, field)) in non_reserved.iter().rev().enumerate() {
             let color = COLORS[section.color_index];
             let last = i + 1 == non_reserved.len();
-            let border = if last { '╰' } else { '├' };
+            let start_border = if last { '╰' } else { '├' };
+            let end_border = if last { '╯' } else { '┤' };
+            let separator = if last { '┴' } else { '┼' };
             let addr = format!(
                 "{addr_h}:{addr_l}",
                 addr_h = field.ranges[0].end,
@@ -457,33 +482,50 @@ impl BitdumpFormatter {
             );
             write!(
                 f,
-                "     {DIM}{border}─ {idx} - {addr:>5}{RESET} {color}{name:<name_width$}{RESET} {bv:<bv_width$}",
+                "     {DIM}{start_border}─ {idx} {separator} {addr:>addr_width$} {separator}{RESET} {color}{name:<name_width$} {RESET}{DIM}{separator}{RESET} {bv:<bv_width$} ",
                 idx = section.field_index + 1,
                 name = field.name,
                 name_width = max_name_width,
                 bv = field.base_value,
                 bv_width = max_base_value_width,
+                addr_width = max_addr_width,
             )?;
+
+            if let Some(bv_diff) = &field.base_value_diff {
+                write!(
+                    f,
+                    "{DIM}◀ {bv_diff:<width$}{RESET} ",
+                    width = max_base_value_diff_width.unwrap()
+                )?;
+            } else if let Some(width) = max_base_value_diff_width {
+                write!(f, "  {:<width$} ", "")?;
+            }
+
+            if max_converted_value_width.is_some() {
+                write!(f, "{DIM}{separator}{RESET} ")?;
+            }
 
             if let Some(cv) = &field.converted_value {
                 write!(
                     f,
-                    " = {YELLOW}{cv:<cv_width$}{RESET}",
-                    cv_width = max_converted_value_width.unwrap()
+                    "{YELLOW}{cv:<width$}{RESET} ",
+                    width = max_converted_value_width.unwrap()
                 )?;
-            } else if let Some(cv_width) = max_converted_value_width {
-                write!(f, "   {:<cv_width$}", "")?;
+            } else if let Some(width) = max_converted_value_width {
+                write!(f, "{:<width$} ", "")?;
             }
 
-            if let Some(bv_diff) = &field.base_value_diff {
-                write!(f, " {DIM}<- {bv_diff}{RESET}")?;
-
-                if let Some(Some(cv_diff)) = field.converted_value_diff.as_ref() {
-                    write!(f, " {DIM}= {YELLOW}{cv_diff}{RESET}")?;
-                }
+            if let Some(Some(cv_diff)) = field.converted_value_diff.as_ref() {
+                write!(
+                    f,
+                    " {DIM}◀ {YELLOW}{cv_diff:<width$}{RESET} ",
+                    width = max_converted_value_diff_width.unwrap()
+                )?;
+            } else if let Some(width) = max_converted_value_diff_width {
+                write!(f, "   {:<width$} ", "")?;
             }
 
-            writeln!(f)?;
+            writeln!(f, "{DIM}─{end_border}{RESET}")?;
             if last && self.borders {
                 writeln!(f)?;
             }
