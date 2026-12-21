@@ -584,9 +584,12 @@ struct ActionInfo<'a> {
     write_fs: Option<&'a FieldSet>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 pub enum DisplayStyle {
+    /// Shows all fieldset bits and fields in a table
     Fancy,
-    Compact,
+    /// Same as `fancy`, except fewer borders are drawn
+    FancyCompact,
+    /// Just the bytes are shown
     Raw,
 }

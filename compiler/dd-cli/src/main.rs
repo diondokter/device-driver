@@ -76,6 +76,9 @@ struct DecodeArgs {
     /// When not specified, the current working directory will be scanned for all `.ddsl` files.
     #[arg(long, global = true)]
     manifests: Option<Vec<PathBuf>>,
+    /// Specify how the trace is rendered
+    #[arg(long, global = true, default_value = "fancy")]
+    style: device_driver_trace::correlator::DisplayStyle,
 }
 
 #[derive(Debug, Clone, clap::Subcommand)]
