@@ -1,5 +1,5 @@
 use core::ops::Not;
-use std::collections::HashMap;
+use std::{collections::HashMap, io::Write};
 
 use device_driver_common::{
     interner::Istr,
@@ -17,8 +17,67 @@ use crate::{
     decoder::Operation,
 };
 
+pub struct RenderTarget<'a> {
+    write: &'a mut dyn Write,
+    width: Option<usize>,
+}
+
+impl<'a> RenderTarget<'a> {
+    pub fn new_unlimited_width(w: &'a mut impl Write) -> Self {
+        Self {
+            write: w,
+            width: None,
+        }
+    }
+
+    pub fn new_custom_width(w: &'a mut impl Write, width: usize) -> Self {
+        Self {
+            write: w,
+            width: Some(width),
+        }
+    }
+
+    cfg_select! {
+        windows => {
+            pub fn new_auto_width<W: Write + std::os::windows::io::AsHandle>(w: &'a mut W) -> Self {
+                Self {
+                    width: terminal_size::terminal_size_of(w.as_handle()).map(|(w, _)| w.0 as usize),
+                    write: w,
+                }
+            }
+        }
+        unix => {
+            pub fn new_auto_width<W: Write + std::os::unix::io::AsFd>(w: &'a mut W) -> Self {
+                Self {
+                    width: terminal_size::terminal_size_of(w.as_fd()).map(|(w, _)| w.0 as usize),
+                    write: w,
+                }
+            }
+        }
+        _ => {
+            pub fn new_auto_width<W: Write>(w: &'a mut W) -> Self {
+                Self::new_unlimited_width(w)
+            }
+        }
+    }
+
+    pub fn width(&self) -> Option<usize> {
+        self.width
+    }
+}
+
+impl Write for RenderTarget<'_> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.write.write(buf)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.write.flush()
+    }
+}
+
 pub fn render_event_into(
-    w: &mut impl std::io::Write,
+    w: &mut RenderTarget<'_>,
     style: DisplayStyle,
     manifests: &HashMap<u32, Manifest>,
     event: crate::decoder::Event,
@@ -274,7 +333,7 @@ pub struct CorrelatedEvent {
 }
 
 impl CorrelatedEvent {
-    fn fmt_into(&self, w: &mut impl std::io::Write, style: DisplayStyle) -> std::io::Result<()> {
+    fn fmt_into(&self, w: &mut RenderTarget<'_>, style: DisplayStyle) -> std::io::Result<()> {
         if let Some(timestamp) = self.timestamp {
             write!(w, "{DIM}[{:8.3}]{RESET} ", timestamp as f32 / 1_000_000.0)?;
         }
@@ -305,7 +364,7 @@ pub struct CorrelatedOperation {
 }
 
 impl CorrelatedOperation {
-    fn fmt_into(&self, w: &mut impl std::io::Write, style: DisplayStyle) -> std::io::Result<()> {
+    fn fmt_into(&self, w: &mut RenderTarget<'_>, style: DisplayStyle) -> std::io::Result<()> {
         if self.address.is_negative() {
             write!(w, "{DIM}@ {}{RESET}", self.address)?;
         } else {
@@ -339,7 +398,7 @@ struct CorrelatedAction {
 }
 
 impl CorrelatedAction {
-    fn fmt_into(&self, w: &mut impl std::io::Write, style: DisplayStyle) -> std::io::Result<()> {
+    fn fmt_into(&self, w: &mut RenderTarget<'_>, style: DisplayStyle) -> std::io::Result<()> {
         write!(w, "{} {YELLOW}{}{RESET}", self.action, self.operation_name)?;
         if let Some(index) = self.index.as_ref() {
             writeln!(w, "[{index}]")?;
@@ -348,7 +407,7 @@ impl CorrelatedAction {
         }
 
         fn fmt_bytes(
-            w: &mut impl std::io::Write,
+            w: &mut RenderTarget<'_>,
             style: DisplayStyle,
             fs: Option<&DecodedFieldset>,
             fs_diff: Option<&DecodedFieldset>,
@@ -400,7 +459,8 @@ impl CorrelatedAction {
                                 reserved: false,
                             })
                             .collect(),
-                        style == DisplayStyle::Fancy
+                        style == DisplayStyle::Fancy,
+                        w.width()
                     )
                 )
             } else if !bytes.is_empty() {

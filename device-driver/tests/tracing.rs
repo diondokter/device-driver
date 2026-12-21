@@ -6,7 +6,7 @@ use device_driver::{
 };
 use device_driver_trace::{
     ObjectIdentifier, TestTraceInterface,
-    correlator::DisplayStyle,
+    correlator::{DisplayStyle, RenderTarget},
     crc32,
     decoder::{DecodeError, Event, Operation},
 };
@@ -393,7 +393,7 @@ fn render_trace(events: Vec<Result<Event, DecodeError>>) -> String {
 
     for event in events {
         device_driver_trace::correlator::render_event_into(
-            &mut output,
+            &mut RenderTarget::new_unlimited_width(&mut output),
             DisplayStyle::Fancy,
             &manifests,
             event.unwrap(),

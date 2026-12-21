@@ -2,7 +2,7 @@ use std::{borrow::Cow, collections::HashMap, io::Read, process::ExitCode};
 
 use device_driver_diagnostics::{DynError, ResultExt};
 use device_driver_trace::{
-    correlator::DisplayStyle,
+    correlator::{DisplayStyle, RenderTarget},
     decoder::{DecodeError, StreamingDecoder},
 };
 
@@ -82,7 +82,7 @@ pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
             match event {
                 Ok(event) => {
                     if let Err(e) = device_driver_trace::correlator::render_event_into(
-                        &mut std::io::stdout().lock(),
+                        &mut RenderTarget::new_auto_width(&mut std::io::stdout().lock()),
                         DisplayStyle::Fancy,
                         &manifests,
                         event,

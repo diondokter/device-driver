@@ -14,7 +14,9 @@ pub struct Field {
     pub reserved: bool,
 }
 
-pub const CELL: usize = 4; // visible width of one bit cell in the border calculations
+const CELL: usize = 4; // visible width of one bit cell in the border calculations
+const WITH_BORDER_WIDTH: [usize; 5] = [0, 45, 83, 121, 159];
+const NO_BORDER_WIDTH: [usize; 5] = [0, 31, 53, 75, 97];
 
 #[derive(Debug, Clone)]
 struct Section {
@@ -32,6 +34,7 @@ pub struct BitdumpFormatter {
     fields: Vec<Field>,
     sections: Vec<Section>, // contiguous, UNSPLIT across lines
     borders: bool,
+    row_byte_size: usize,
 }
 
 impl BitdumpFormatter {
@@ -41,6 +44,7 @@ impl BitdumpFormatter {
         data_diff: Option<Vec<u8>>,
         fields: Vec<Field>,
         borders: bool,
+        max_width: Option<usize>,
     ) -> Self {
         if let Some(data_diff) = &data_diff {
             debug_assert_eq!(data.len(), data_diff.len());
@@ -109,6 +113,24 @@ impl BitdumpFormatter {
             });
         }
 
+        let line_widths = if borders {
+            WITH_BORDER_WIDTH
+        } else {
+            NO_BORDER_WIDTH
+        };
+
+        let row_byte_size = if data.len().is_multiple_of(4)
+            && max_width.is_none_or(|mw| mw >= line_widths[4])
+        {
+            4
+        } else if data.len().is_multiple_of(3) && max_width.is_none_or(|mw| mw >= line_widths[3]) {
+            3
+        } else if data.len().is_multiple_of(2) && max_width.is_none_or(|mw| mw >= line_widths[2]) {
+            2
+        } else {
+            1
+        };
+
         Self {
             name,
             data,
@@ -116,6 +138,7 @@ impl BitdumpFormatter {
             fields,
             sections,
             borders,
+            row_byte_size,
         }
     }
 
@@ -158,8 +181,8 @@ impl BitdumpFormatter {
 
     /// Sections restricted to a given line (8-bit slice). Splits only at line edges.
     fn line_sections(&self, line: usize) -> Vec<Section> {
-        let start_bit = line * 8;
-        let end_bit = ((line + 1) * 8).min(self.total_bits());
+        let start_bit = line * self.row_byte_size * 8;
+        let end_bit = ((line + 1) * self.row_byte_size * 8).min(self.total_bits());
         let mut result = Vec::new();
         for sec in &self.sections {
             if sec.bit_range.end <= start_bit || sec.bit_range.start >= end_bit {
@@ -186,8 +209,8 @@ impl BitdumpFormatter {
     /// Build the list of bit positions where the border should have a junction character.
     /// This is the union of current-line section boundaries and (for middle rows) the above-line boundaries.
     fn border_breaks(&self, line: usize, last_line: bool) -> Vec<usize> {
-        let start_bit = line * 8;
-        let end_bit = ((line + 1) * 8).min(self.total_bits());
+        let start_bit = line * self.row_byte_size * 8;
+        let end_bit = ((line + 1) * self.row_byte_size * 8).min(self.total_bits());
         let mut breaks = Vec::<usize>::new();
 
         // Current line boundaries
@@ -203,8 +226,8 @@ impl BitdumpFormatter {
         // Above-line boundaries (to show ┴ where needed)
         if !last_line {
             for b in start_bit + 1..end_bit {
-                let up_left = self.section_index_at(b - 1 + 8);
-                let up_right = self.section_index_at(b + 8);
+                let up_left = self.section_index_at(b - 1 + self.row_byte_size * 8);
+                let up_right = self.section_index_at(b + self.row_byte_size * 8);
 
                 if up_left != up_right {
                     breaks.push(b);
@@ -224,8 +247,8 @@ impl BitdumpFormatter {
         let above_boundary = if last_line {
             false
         } else {
-            let up_left = self.section_index_at(boundary_bit - 1 + 8);
-            let up_right = self.section_index_at(boundary_bit + 8);
+            let up_left = self.section_index_at(boundary_bit - 1 + self.row_byte_size * 8);
+            let up_right = self.section_index_at(boundary_bit + self.row_byte_size * 8);
 
             up_left != up_right
         };
@@ -243,8 +266,8 @@ impl BitdumpFormatter {
         line: usize,
         last_line: bool,
     ) -> fmt::Result {
-        let start_bit = line * 8;
-        let end_bit = ((line + 1) * 8).min(self.total_bits());
+        let start_bit = line * self.row_byte_size * 8;
+        let end_bit = ((line + 1) * self.row_byte_size * 8).min(self.total_bits());
         let line_sections = self.line_sections(line);
 
         // Build border in spans between breakpoints so we can place ┬/┴/┼ exactly at bit boundaries.
@@ -258,9 +281,9 @@ impl BitdumpFormatter {
         if self.borders {
             // Border prefix
             if last_line {
-                write!(f, "     ┌")?;
+                write!(f, "   ┌")?;
             } else {
-                write!(f, "     ├")?;
+                write!(f, "   ├")?;
             }
 
             for (si, span_start) in span_starts.iter().enumerate().rev() {
@@ -303,7 +326,7 @@ impl BitdumpFormatter {
                 }
 
                 // Junction character at the end of span (except at the very end of the line)
-                if *span_start % 8 != 0 {
+                if *span_start % (self.row_byte_size * 8) != 0 {
                     let j = self.junction_char(last_line, *span_start);
                     write!(f, "{j}")?;
                 }
@@ -328,7 +351,10 @@ impl BitdumpFormatter {
         } else {
             '│'
         };
-        write!(f, "  {line:02x} {left_border}")?;
+        write!(f, "{:02X} {left_border}", line * self.row_byte_size)?;
+        if !self.borders {
+            write!(f, " ")?;
+        }
 
         for bit in (start_bit..end_bit).rev() {
             if bit < end_bit - 1 {
@@ -371,17 +397,31 @@ impl BitdumpFormatter {
             '│'
         };
         if line < self.data.len() {
-            write!(f, "{right_border}  {YELLOW}{:02X}{RESET}", self.data[line])?;
+            if !self.borders {
+                write!(f, " ")?;
+            }
+
+            write!(f, "{right_border} ")?;
+
+            for i in (0..self.row_byte_size).rev() {
+                let byte_index = line * self.row_byte_size + i;
+                write!(f, " {YELLOW}{:02X}{RESET}", self.data[byte_index])?;
+            }
 
             if let Some(data_diff) = self.data_diff.as_ref() {
-                write!(f, " {DIM}◀ {YELLOW}{:02X}{RESET}", data_diff[line])?;
+                write!(f, " {DIM}◀{RESET}")?;
+
+                for i in (0..self.row_byte_size).rev() {
+                    let byte_index = line * self.row_byte_size + i;
+                    write!(f, " {DIM}{YELLOW}{:02X}{RESET}", data_diff[byte_index])?;
+                }
             }
         }
         writeln!(f)?;
 
         // Border suffix
         if self.borders && line == 0 {
-            write!(f, "     └")?;
+            write!(f, "   └")?;
             for (si, span_start) in span_starts.iter().enumerate().rev() {
                 let span_end = if si + 1 < span_starts.len() {
                     span_starts[si + 1]
@@ -397,7 +437,7 @@ impl BitdumpFormatter {
                 write!(f, "{}", "─".repeat(total_width))?;
 
                 // Junction character at the end of span (except at the very end of the line)
-                if *span_start % 8 != 0 {
+                if *span_start % (self.row_byte_size * 8) != 0 {
                     let j = match self.junction_char(last_line, *span_start) {
                         '┼' | '┬' => '┴',
                         _ => '─',
@@ -433,29 +473,21 @@ impl BitdumpFormatter {
 
         let max_name_width = non_reserved
             .iter()
-            .map(|(_, f)| f.name.len())
+            .map(|(_, f)| f.name.chars().count())
             .max()
             .unwrap_or(0);
         let max_base_value_width = non_reserved
             .iter()
-            .map(|(_, f)| f.base_value.len())
+            .map(|(_, f)| f.base_value.chars().count())
             .max()
             .unwrap_or(0);
         let max_converted_value_width = non_reserved
             .iter()
-            .filter_map(|(_, f)| f.converted_value.as_ref().map(|cv| cv.len()))
+            .filter_map(|(_, f)| f.converted_value.as_ref().map(|cv| cv.chars().count()))
             .max();
         let max_base_value_diff_width = non_reserved
             .iter()
-            .filter_map(|(_, f)| f.base_value_diff.as_ref().map(|cv| cv.len()))
-            .max();
-        let max_converted_value_diff_width = non_reserved
-            .iter()
-            .filter_map(|(_, f)| {
-                f.converted_value_diff
-                    .as_ref()
-                    .and_then(|cv| cv.as_ref().map(|cv| cv.len()))
-            })
+            .filter_map(|(_, f)| f.base_value_diff.as_ref().map(|cv| cv.chars().count()))
             .max();
         let max_addr_width = non_reserved
             .iter()
@@ -472,9 +504,7 @@ impl BitdumpFormatter {
         for (i, (section, field)) in non_reserved.iter().rev().enumerate() {
             let color = COLORS[section.color_index];
             let last = i + 1 == non_reserved.len();
-            let start_border = if last { '╰' } else { '├' };
-            let end_border = if last { '╯' } else { '┤' };
-            let separator = if last { '┴' } else { '┼' };
+            let separator = '┆';
             let addr = format!(
                 "{addr_h}:{addr_l}",
                 addr_h = field.ranges[0].end,
@@ -482,7 +512,7 @@ impl BitdumpFormatter {
             );
             write!(
                 f,
-                "     {DIM}{start_border}─ {idx} {separator} {addr:>addr_width$} {separator}{RESET} {color}{name:<name_width$} {RESET}{DIM}{separator}{RESET} {bv:<bv_width$} ",
+                "{DIM}{idx:>2} {separator} {addr:^addr_width$} {separator}{RESET} {color}{name:<name_width$} {RESET}{DIM}{separator}{RESET} {bv:<bv_width$} ",
                 idx = section.field_index + 1,
                 name = field.name,
                 name_width = max_name_width,
@@ -516,17 +546,11 @@ impl BitdumpFormatter {
             }
 
             if let Some(Some(cv_diff)) = field.converted_value_diff.as_ref() {
-                write!(
-                    f,
-                    " {DIM}◀ {YELLOW}{cv_diff:<width$}{RESET} ",
-                    width = max_converted_value_diff_width.unwrap()
-                )?;
-            } else if let Some(width) = max_converted_value_diff_width {
-                write!(f, "   {:<width$} ", "")?;
+                write!(f, "{DIM}◀ {YELLOW}{cv_diff}{RESET}",)?;
             }
 
-            writeln!(f, "{DIM}─{end_border}{RESET}")?;
-            if last && self.borders {
+            writeln!(f)?;
+            if last {
                 writeln!(f)?;
             }
         }
@@ -537,21 +561,24 @@ impl BitdumpFormatter {
 impl fmt::Display for BitdumpFormatter {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let arrow_rest = if let Some(name) = &self.name {
-            writeln!(f, "     {DIM}╭─ fieldset{RESET} {CYAN}{}{RESET}", name)?;
+            writeln!(f, "   {DIM}╭─ fieldset{RESET} {CYAN}{}{RESET}", name)?;
             format!("{DIM}│{RESET}")
         } else {
             " ".into()
         };
 
         if self.borders {
-            writeln!(
-                f,
-                "     {arrow_rest} 7   {DIM}6{RESET}   5   {DIM}4{RESET}   3   {DIM}2{RESET}   1   {DIM}0{RESET}"
-            )?;
+            write!(f, "   {arrow_rest}")?;
+
+            for i in (0..self.row_byte_size * 8).rev() {
+                let dim = if i.is_multiple_of(2) { DIM } else { "" };
+                write!(f, "{dim}{i:^3}{RESET} ")?;
+            }
+            writeln!(f)?;
         }
 
         let total_bits = self.total_bits();
-        let total_lines = total_bits.div_ceil(8);
+        let total_lines = total_bits.div_ceil(self.row_byte_size * 8);
         for line in (0..total_lines).rev() {
             self.generate_line(f, line, line == total_lines - 1)?;
         }
