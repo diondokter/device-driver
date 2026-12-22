@@ -358,20 +358,44 @@ fn test_buffer() {
     let mut decoder = device_driver_trace::decoder::StreamingDecoder::new();
     let events = decoder.push_bytes(&written_bytes);
 
-    // assert_eq!(
-    //     events,
-    //     vec![Ok(Event {
-    //         source_crc: device_driver_trace::crc32(include_str!("./tracing.ddsl")),
-    //         id: 0,
-    //         timestamp: Some(1_001_000),
-    //         operations: vec![Operation {
-    //             objects: vec![ObjectIdentifier::new(0x4000003, None)],
-    //             address: vec![5, 0],
-    //             read_data: vec![0xDD, 0xDD, 0xDD, 0xDD],
-    //             write_data: vec![42],
-    //         }]
-    //     })]
-    // );
+    assert_eq!(
+        events,
+        vec![
+            Ok(Event {
+                source_crc: device_driver_trace::crc32(include_str!("./tracing.ddsl")),
+                id: 0,
+                timestamp: Some(1_001_000),
+                operations: vec![Operation {
+                    objects: vec![ObjectIdentifier::new(0x5000000, None)],
+                    address: 0x8000_0000u32.to_le_bytes().to_vec(),
+                    read_data: vec![],
+                    write_data: vec![0, 1],
+                }]
+            }),
+            Ok(Event {
+                source_crc: device_driver_trace::crc32(include_str!("./tracing.ddsl")),
+                id: 1,
+                timestamp: Some(1_001_000),
+                operations: vec![Operation {
+                    objects: vec![ObjectIdentifier::new(0x5000000, None)],
+                    address: 0x8000_0000u32.to_le_bytes().to_vec(),
+                    read_data: vec![],
+                    write_data: vec![2, 3],
+                }]
+            }),
+            Ok(Event {
+                source_crc: device_driver_trace::crc32(include_str!("./tracing.ddsl")),
+                id: 2,
+                timestamp: Some(1_001_000),
+                operations: vec![Operation {
+                    objects: vec![ObjectIdentifier::new(0x5000000, None)],
+                    address: 0x8000_0000u32.to_le_bytes().to_vec(),
+                    read_data: vec![0xDD, 0xDD, 0xDD],
+                    write_data: vec![],
+                }]
+            })
+        ]
+    );
 
     let trace = render_trace(events);
     println!("{trace}");
