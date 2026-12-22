@@ -12,6 +12,8 @@ pub mod decoder;
 pub mod encoder;
 mod rzcobs;
 
+pub const FORMAT_VERSION: u8 = 1;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MessageType {
     #[cfg_attr(not(any(test, feature = "std")), expect(unused))]

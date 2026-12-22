@@ -91,6 +91,7 @@ pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
                     }
                 }
                 Err(DecodeError::Incomplete) => println!("received incomplete event"),
+                Err(DecodeError::WrongVersion) => println!("received format of wrong version"),
                 Err(DecodeError::Malformed) => println!("received malformed event"),
             }
         }

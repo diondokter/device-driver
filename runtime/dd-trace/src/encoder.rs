@@ -1,4 +1,6 @@
-use crate::{MessageType, ObjectIdentifier, TraceInterface, Write, rzcobs::Encoder};
+use crate::{
+    FORMAT_VERSION, MessageType, ObjectIdentifier, TraceInterface, Write, rzcobs::Encoder,
+};
 
 pub struct Frame<'w> {
     encoder: Encoder,
@@ -13,6 +15,7 @@ impl<'w> Frame<'w> {
         let source_crc = source_crc.to_le_bytes();
         encoder.write(
             &[
+                FORMAT_VERSION,
                 source_crc[0],
                 source_crc[1],
                 source_crc[2],

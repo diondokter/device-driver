@@ -1,6 +1,6 @@
 use std::collections::{HashMap, vec_deque::VecDeque};
 
-use crate::{MessageType, ObjectIdentifier, rzcobs::rzcobs_decode};
+use crate::{FORMAT_VERSION, MessageType, ObjectIdentifier, rzcobs::rzcobs_decode};
 
 struct OperationDataChunk {
     write: bool,
@@ -30,13 +30,17 @@ impl Event {
             return Err(DecodeError::Incomplete);
         }
 
-        if frames[0].len() < 5 {
+        if frames[0].len() < 6 {
             return Err(DecodeError::Incomplete);
         }
 
+        if frames[0][0] != FORMAT_VERSION {
+            return Err(DecodeError::WrongVersion);
+        }
+
         let mut event = Event {
-            source_crc: u32::from_le_bytes(frames[0][..4].try_into().unwrap()),
-            id: frames[0][4],
+            source_crc: u32::from_le_bytes(frames[0][1..5].try_into().unwrap()),
+            id: frames[0][5],
             timestamp: None,
             operations: Vec::new(),
         };
@@ -45,18 +49,18 @@ impl Event {
         let mut push_new_op = true;
 
         for frame in frames {
-            if frame.len() < 5 {
+            if frame.len() < 6 {
                 return Err(DecodeError::Incomplete);
             }
 
-            let source_crc = u32::from_le_bytes(frame[..4].try_into().unwrap());
-            let id = frame[4];
+            let source_crc = u32::from_le_bytes(frame[1..5].try_into().unwrap());
+            let id = frame[5];
 
             if source_crc != event.source_crc || id != event.id {
                 return Err(DecodeError::Malformed);
             }
 
-            let mut frame = &frame[5..];
+            let mut frame = &frame[6..];
             while !frame.is_empty() {
                 let message_type =
                     MessageType::from_byte(frame[0]).ok_or(DecodeError::Malformed)?;
@@ -206,6 +210,7 @@ impl Event {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DecodeError {
     Incomplete,
+    WrongVersion,
     Malformed,
 }
 
