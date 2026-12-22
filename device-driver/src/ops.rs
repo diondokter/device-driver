@@ -172,31 +172,19 @@ pub trait Integer:
         + TruncateToU8
         + Shr<usize, Output = Self::DedupType>;
 
-    const SIGN_EXTEND_ONES: Self;
     const ONE: Self;
 
     /// Cast the integer to a common type to avoid generics bloat
     fn cast_deduplicate(self) -> Self::DedupType;
     fn cast_deduplicate_back(val: Self::DedupType) -> Self;
-
-    #[inline]
     #[must_use]
-    fn sign_extend(self, sign_bit_index: usize) -> Self {
-        let sign_bit = Self::ONE << sign_bit_index;
-
-        if (self & sign_bit) != sign_bit {
-            return self;
-        }
-
-        self | (Self::SIGN_EXTEND_ONES << sign_bit_index)
-    }
+    fn sign_extend(self, sign_bit_index: usize) -> Self;
 }
 
 macro_rules! impl_integer {
-    ($target:ty, $dedup:ty, $sign_ones:expr) => {
+    ($target:ty, $dedup:ty, $signed:tt) => {
         impl Integer for $target {
             type DedupType = $dedup;
-            const SIGN_EXTEND_ONES: Self = $sign_ones;
             const ONE: Self = 1;
 
             fn cast_deduplicate(self) -> Self::DedupType {
@@ -206,32 +194,52 @@ macro_rules! impl_integer {
             fn cast_deduplicate_back(val: Self::DedupType) -> Self {
                 val as _
             }
+
+            sign_extend!($signed);
         }
     };
-    ($target:ty, $dedup:ty, $sign_ones:expr, $cfg:meta) => {
+    ($target:ty, $dedup:ty, $signed:tt, $cfg:meta) => {
         #[$cfg]
-        impl_integer!($target, $dedup, $sign_ones);
+        impl_integer!($target, $dedup, $signed);
     };
 }
 
-impl_integer!(u8, usize, 0);
-impl_integer!(u16, usize, 0);
-impl_integer!(u32, u32, 0, cfg(target_pointer_width = "16"));
-impl_integer!(u32, usize, 0, cfg(not(target_pointer_width = "16")));
-impl_integer!(u64, u64, 0, cfg(target_pointer_width = "16"));
-impl_integer!(u64, u64, 0, cfg(target_pointer_width = "32"));
-impl_integer!(u64, usize, 0, cfg(target_pointer_width = "64"));
-impl_integer!(u128, u128, 0);
-impl_integer!(usize, usize, 0);
-impl_integer!(i8, usize, !0);
-impl_integer!(i16, usize, !0);
-impl_integer!(i32, u32, !0, cfg(target_pointer_width = "16"));
-impl_integer!(i32, usize, !0, cfg(not(target_pointer_width = "16")));
-impl_integer!(i64, u64, !0, cfg(target_pointer_width = "16"));
-impl_integer!(i64, u64, !0, cfg(target_pointer_width = "32"));
-impl_integer!(i64, usize, !0, cfg(target_pointer_width = "64"));
-impl_integer!(i128, u128, !0);
-impl_integer!(isize, usize, !0);
+macro_rules! sign_extend {
+    (true) => {
+        #[inline]
+        fn sign_extend(self, sign_bit_index: usize) -> Self {
+            let sign_bit = Self::ONE << sign_bit_index;
+
+            // https://fgiesen.wordpress.com/2024/10/23/zero-or-sign-extend/
+            (self ^ sign_bit).wrapping_sub(sign_bit)
+        }
+    };
+    (false) => {
+        #[inline]
+        fn sign_extend(self, _sign_bit_index: usize) -> Self {
+            self
+        }
+    };
+}
+
+impl_integer!(u8, usize, false);
+impl_integer!(u16, usize, false);
+impl_integer!(u32, u32, false, cfg(target_pointer_width = "16"));
+impl_integer!(u32, usize, false, cfg(not(target_pointer_width = "16")));
+impl_integer!(u64, u64, false, cfg(target_pointer_width = "16"));
+impl_integer!(u64, u64, false, cfg(target_pointer_width = "32"));
+impl_integer!(u64, usize, false, cfg(target_pointer_width = "64"));
+impl_integer!(u128, u128, false);
+impl_integer!(usize, usize, false);
+impl_integer!(i8, usize, true);
+impl_integer!(i16, usize, true);
+impl_integer!(i32, u32, true, cfg(target_pointer_width = "16"));
+impl_integer!(i32, usize, true, cfg(not(target_pointer_width = "16")));
+impl_integer!(i64, u64, true, cfg(target_pointer_width = "16"));
+impl_integer!(i64, u64, true, cfg(target_pointer_width = "32"));
+impl_integer!(i64, usize, true, cfg(target_pointer_width = "64"));
+impl_integer!(i128, u128, true);
+impl_integer!(isize, usize, true);
 
 #[cfg(test)]
 mod tests {
