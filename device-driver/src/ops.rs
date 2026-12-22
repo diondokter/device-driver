@@ -12,7 +12,6 @@ pub unsafe fn load<T, ByteO: ByteOrder>(data: &[u8], start: usize, end: usize) -
 where
     T: Default + Shl<usize, Output = T> + BitOrAssign + Integer + TruncateToU8,
 {
-    #[inline(never)]
     unsafe fn inner<T, ByteO: ByteOrder>(data: &[u8], start: usize, end: usize) -> T
     where
         T: Default + Shl<usize, Output = T> + BitOrAssign + TruncateToU8,
@@ -25,7 +24,7 @@ where
         while i <= end {
             let byte = unsafe { ByteO::get_byte_from_index(data, i) };
 
-            if i.is_multiple_of(8) & (i + 8 <= end) {
+            if i.is_multiple_of(8) & (i + 7 <= end) {
                 // We are byte aligned and have a full byte of space left
                 // Do a whole byte in one go for extra performance
                 output |= T::detruncate(byte) << (i - start);
@@ -58,7 +57,6 @@ pub unsafe fn store<T, ByteO: ByteOrder>(value: T, start: usize, end: usize, dat
 where
     T: Copy + TruncateToU8 + Shr<usize, Output = T> + Integer,
 {
-    #[inline(never)]
     unsafe fn inner<T, ByteO: ByteOrder>(value: T, start: usize, end: usize, data: &mut [u8])
     where
         T: Copy + TruncateToU8 + Shr<usize, Output = T>,
@@ -68,7 +66,7 @@ where
         while i <= end {
             let byte = unsafe { ByteO::get_byte_from_index_mut(data, i) };
 
-            if i.is_multiple_of(8) & (i + 8 <= end) {
+            if i.is_multiple_of(8) & (i + 7 <= end) {
                 // We are byte aligned and have a full byte of space left
                 // Do a whole byte in one go for extra performance
                 *byte = (value >> (i - start)).truncate();
@@ -107,6 +105,7 @@ pub trait ByteOrder {
     ///
     /// `bit_index` must lie in the range `0..data.len()*8`.
     #[must_use]
+    #[inline]
     unsafe fn get_byte_from_index(data: &[u8], bit_index: usize) -> u8 {
         debug_assert!((0..data.len() * 8).contains(&bit_index));
         unsafe { *data.get_unchecked(Self::get_byte_index(data.len(), bit_index)) }
@@ -117,6 +116,7 @@ pub trait ByteOrder {
     /// ## Safety:
     ///
     /// `bit_index` must lie in the range `0..data.len()*8`.
+    #[inline]
     unsafe fn get_byte_from_index_mut(data: &mut [u8], bit_index: usize) -> &mut u8 {
         debug_assert!((0..data.len() * 8).contains(&bit_index));
         unsafe { data.get_unchecked_mut(Self::get_byte_index(data.len(), bit_index)) }
