@@ -362,6 +362,8 @@ impl BitdumpFormatter {
                 let right = self.section_index_at(bit);
                 if left != right && self.borders {
                     write!(f, "│")?;
+                } else if (bit + 1).is_multiple_of(8) {
+                    write!(f, "{DIM}┆{RESET}")?;
                 } else {
                     write!(f, " ")?;
                 }
