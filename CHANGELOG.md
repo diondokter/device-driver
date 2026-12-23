@@ -2,13 +2,8 @@
 
 ### Unreleased
 
-- Added warnings for unused address properties. This happens when you have a `register-address-type` specified, but there's no register for it to apply for
-- CLI now reports the number of emitted errors, warnings and other diagnostics
-- Added an LSP hover over an address. If the object is repeated, you'll get an overview of all the address for each repeat index
-- Rendered fieldsets in LSP hover now use hex for the (base) value instead of decimal
-- Fix patch suggestion for SizeBytesTooLarge error
-- Fixed panic in LSP hover when a conversion type is not defined inline
-- Added field length and fieldset size bits to LSP hover
+#### Language
+
 - Add repeats to buffers
 - Specifying strides on repeats is now often optional.  
   These syntaxes are now legal (and mean the same thing): `[2 stride _]` or `[2]`.  
@@ -18,9 +13,26 @@
   - Command & buffer: 1
   - field: size of field
   - Registers (without address mode set) or blocks don't support auto strides
-- Improved fieldset defmt::Format impl. It used to emit multiple writes (2 + num fields), but now the full fieldset is written in one `write!` call.
+
+#### Diagnostics
+
+- Added warnings for unused address properties. This happens when you have a `register-address-type` specified, but there's no register for it to apply for
+- CLI now reports the number of emitted errors, warnings and other diagnostics
+- Fix patch suggestion for SizeBytesTooLarge error
 - Field bitoverlap now takes into account possible overlap due to repeats on top of itself
 - Changed field bitoverlap warning to use the new DDSL syntax
+
+#### LSP
+
+- Added an LSP hover over an address. If the object is repeated, you'll get an overview of all the address for each repeat index
+- Rendered fieldsets in LSP hover now use hex for the (base) value instead of decimal
+- Fixed panic in LSP hover when a conversion type is not defined inline
+- Added field length and fieldset size bits to LSP hover
+
+#### Generated code & runtime
+
+- Improved fieldset defmt::Format impl. It used to emit multiple writes (2 + num fields), but now the full fieldset is written in one `write!` call.
+- The code that does field loads and stores on fieldsets has been further optimized. It should be more performant and might save you multiple kilobytes of flash
 
 ### 2.2.0 (21-10-26)
 
