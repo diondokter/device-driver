@@ -1,4 +1,4 @@
-use core::ops::{BitAnd, BitOr, BitOrAssign, Shl, Shr};
+use core::ops::{BitAndAssign, BitOrAssign, Not, Shl, Shr, Sub};
 
 /// Load an integer from a byte slice located at the `start`..=`end` range.
 /// The integer is loaded with the [LE] or [BE] byte order generic param and using lsb0 bit order.
@@ -6,37 +6,65 @@ use core::ops::{BitAnd, BitOr, BitOrAssign, Shl, Shr};
 /// ## Safety:
 ///
 /// `start` and `end` must lie in the range `0..=data.len()*8`
-#[inline(always)]
+#[inline]
 #[must_use]
 pub unsafe fn load<T, ByteO: ByteOrder>(data: &[u8], start: usize, end: usize) -> T
 where
-    T: Default + Shl<usize, Output = T> + BitOrAssign + Integer + TruncateToU8,
+    T: Integer,
 {
+    #[inline]
     unsafe fn inner<T, ByteO: ByteOrder>(data: &[u8], start: usize, end: usize) -> T
     where
-        T: Default + Shl<usize, Output = T> + BitOrAssign + TruncateToU8,
+        T: Integer,
     {
-        // Start with 0
         let mut output = T::default();
 
-        // Go through start..end, but in a while so we have more control over the index
-        let mut i = start;
-        while i <= end {
-            let byte = unsafe { ByteO::get_byte_from_index(data, i) };
+        let more = if ByteO::BIG_ENDIAN {
+            let start_byte = ByteO::get_byte_index(data.len(), start);
+            let end_byte = ByteO::get_byte_index(data.len(), end);
+            let mut index = 0;
 
-            if i.is_multiple_of(8) & (i + 7 <= end) {
-                // We are byte aligned and have a full byte of space left
-                // Do a whole byte in one go for extra performance
-                output |= T::detruncate(byte) << (i - start);
-                i += 8;
-            } else {
-                // Go bit by bit
-                // Move the target bit all the way to the right so we know where it is
-                let bit = (byte >> (i % 8)) & 1;
-                // Shift the bit the proper amount to the left. The bit at `start` should be at index 0
-                output |= T::detruncate(bit) << (i - start);
-                i += 1;
+            while index < core::mem::size_of::<T>() {
+                let byte = unsafe { *data.get_unchecked(start_byte - index) };
+                output |= T::detruncate(byte) << (8 * index);
+
+                if start_byte - index == end_byte {
+                    index += 1;
+                    break;
+                }
+
+                index += 1;
             }
+            (index == core::mem::size_of::<T>()).then_some(end_byte)
+        } else {
+            let start_byte = ByteO::get_byte_index(data.len(), start);
+            let end_byte = ByteO::get_byte_index(data.len(), end);
+            let mut index = 0;
+
+            while index < core::mem::size_of::<T>() && start_byte + index <= end_byte {
+                let byte = unsafe { *data.get_unchecked(start_byte + index) };
+                output |= T::detruncate(byte) << (8 * index);
+                index += 1;
+            }
+            (index == core::mem::size_of::<T>()).then_some(end_byte)
+        };
+
+        let max_width = core::mem::size_of::<T>() * 8;
+        let width = end + 1 - start;
+
+        if let Some(more) = more {
+            // We're not done yet
+            let last_data_byte = unsafe { *data.get_unchecked(more) };
+            let mask = (1 << (start % 8)) - 1;
+            let last_data_bits = last_data_byte & mask;
+            output &= !T::detruncate(mask);
+            output |= T::detruncate(last_data_bits);
+        }
+
+        output = output.rotate_right(start % 8);
+
+        if width < max_width {
+            output &= (T::ONE << width) - T::ONE;
         }
 
         output
@@ -55,11 +83,11 @@ where
 #[inline(always)]
 pub unsafe fn store<T, ByteO: ByteOrder>(value: T, start: usize, end: usize, data: &mut [u8])
 where
-    T: Copy + TruncateToU8 + Shr<usize, Output = T> + Integer,
+    T: Integer,
 {
     unsafe fn inner<T, ByteO: ByteOrder>(value: T, start: usize, end: usize, data: &mut [u8])
     where
-        T: Copy + TruncateToU8 + Shr<usize, Output = T>,
+        T: Integer,
     {
         // Go through start..end, but in a while so we have more control over the index
         let mut i = start;
@@ -97,19 +125,10 @@ pub struct BE;
 
 /// Interface to byte order functions
 pub trait ByteOrder {
+    const BIG_ENDIAN: bool;
+
     /// From the given bit index, get the byte index that is correct for this endianness
     fn get_byte_index(data_len: usize, bit_index: usize) -> usize;
-    /// Get the byte from the data that is correct for the bit index and the endianness.
-    ///
-    /// ## Safety:
-    ///
-    /// `bit_index` must lie in the range `0..data.len()*8`.
-    #[must_use]
-    #[inline]
-    unsafe fn get_byte_from_index(data: &[u8], bit_index: usize) -> u8 {
-        debug_assert!((0..data.len() * 8).contains(&bit_index));
-        unsafe { *data.get_unchecked(Self::get_byte_index(data.len(), bit_index)) }
-    }
 
     /// Get a mutable reference to the byte from the data that is correct for the bit index and the endianness.
     ///
@@ -124,6 +143,8 @@ pub trait ByteOrder {
 }
 
 impl ByteOrder for LE {
+    const BIG_ENDIAN: bool = false;
+
     #[inline]
     fn get_byte_index(_data_len: usize, bit_index: usize) -> usize {
         bit_index / 8
@@ -131,6 +152,8 @@ impl ByteOrder for LE {
 }
 
 impl ByteOrder for BE {
+    const BIG_ENDIAN: bool = true;
+
     #[inline]
     fn get_byte_index(data_len: usize, bit_index: usize) -> usize {
         data_len - (bit_index / 8) - 1
@@ -162,15 +185,17 @@ impl_truncate_to_u8!(
 );
 
 pub trait Integer:
-    Sized + Copy + Shl<usize, Output = Self> + BitOr<Output = Self> + BitAnd<Output = Self> + PartialEq
+    Copy
+    + Shl<usize, Output = Self>
+    + Sub<Output = Self>
+    + Not<Output = Self>
+    + Default
+    + Shr<usize, Output = Self>
+    + BitOrAssign
+    + BitAndAssign
+    + TruncateToU8
 {
-    type DedupType: Default
-        + From<u8>
-        + Shl<usize, Output = Self::DedupType>
-        + BitOrAssign
-        + Copy
-        + TruncateToU8
-        + Shr<usize, Output = Self::DedupType>;
+    type DedupType: Integer;
 
     const ONE: Self;
 
@@ -179,6 +204,8 @@ pub trait Integer:
     fn cast_deduplicate_back(val: Self::DedupType) -> Self;
     #[must_use]
     fn sign_extend(self, sign_bit_index: usize) -> Self;
+    #[must_use]
+    fn rotate_right(self, amount: usize) -> Self;
 }
 
 macro_rules! impl_integer {
@@ -187,15 +214,22 @@ macro_rules! impl_integer {
             type DedupType = $dedup;
             const ONE: Self = 1;
 
+            #[inline]
             fn cast_deduplicate(self) -> Self::DedupType {
                 self as _
             }
 
+            #[inline]
             fn cast_deduplicate_back(val: Self::DedupType) -> Self {
                 val as _
             }
 
             sign_extend!($signed);
+
+            #[inline]
+            fn rotate_right(self, amount: usize) -> Self {
+                <$target>::rotate_right(self, amount as _)
+            }
         }
     };
     ($target:ty, $dedup:ty, $signed:tt, $cfg:meta) => {
@@ -272,21 +306,21 @@ mod tests {
             let total_bits = data.len() * 8;
 
             let start = rand::random_range(0..total_bits - 1);
-            let end = start + rand::random_range(1..=total_bits - start).min(32);
+            let end = (start + rand::random_range(1..=total_bits - start)).min(start + 64);
 
             println!("{start}..{end} @ {:#010b}", Bytes(&data));
 
-            let test_value = unsafe { load::<u32, LE>(&data, start, end - 1) };
-            let check_value = data.view_bits::<bitvec::order::Lsb0>()[start..end].load_le::<u32>();
-            println!("LE Lsb0: {check_value:016b} *");
-            println!("LE Lsb0: {test_value:016b}");
+            let test_value = unsafe { load::<u64, LE>(&data, start, end - 1) };
+            let check_value = data.view_bits::<bitvec::order::Lsb0>()[start..end].load_le::<u64>();
+            println!("LE Lsb0: {check_value:064b} *");
+            println!("LE Lsb0: {test_value:064b}");
             assert_eq!(test_value, check_value);
 
-            let test_value = unsafe { load::<u32, BE>(&data, start, end - 1) };
+            let test_value = unsafe { load::<u64, BE>(&data, start, end - 1) };
             let check_value =
-                reversed_data.view_bits::<bitvec::order::Lsb0>()[start..end].load_le::<u32>();
-            println!("BE Lsb0: {check_value:016b} *");
-            println!("BE Lsb0: {test_value:016b}");
+                reversed_data.view_bits::<bitvec::order::Lsb0>()[start..end].load_le::<u64>();
+            println!("BE Lsb0: {check_value:064b} *");
+            println!("BE Lsb0: {test_value:064b}");
             assert_eq!(test_value, check_value);
         }
     }
