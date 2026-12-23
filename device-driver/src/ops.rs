@@ -1,3 +1,5 @@
+// With inspiration from https://fgiesen.wordpress.com/2018/02/19/reading-bits-in-far-too-many-ways-part-1/
+
 use core::ops::{BitAndAssign, BitOrAssign, Not, Shl, Shr, Sub};
 
 /// Load an integer from a byte slice located at the `start`..=`end` range.
@@ -5,25 +7,27 @@ use core::ops::{BitAndAssign, BitOrAssign, Not, Shl, Shr, Sub};
 ///
 /// ## Safety:
 ///
-/// `start` and `end` must lie in the range `0..=data.len()*8`
-#[inline]
+/// - `start` and `end` must lie in the range `0..=data.len()*8`
+/// - `start < end`
+/// - `(end - start + 1) <= core::mem::size_of::<T>() * 8` The bit width must not be bigger than the integer type
+#[inline(always)]
 #[must_use]
 pub unsafe fn load<T, ByteO: ByteOrder>(data: &[u8], start: usize, end: usize) -> T
 where
     T: Integer,
 {
-    #[inline]
+    #[inline(always)]
     unsafe fn inner<T, ByteO: ByteOrder>(data: &[u8], start: usize, end: usize) -> T
     where
         T: Integer,
     {
         let mut output = T::default();
 
-        let more = if ByteO::BIG_ENDIAN {
-            let start_byte = ByteO::get_byte_index(data.len(), start);
-            let end_byte = ByteO::get_byte_index(data.len(), end);
-            let mut index = 0;
+        let start_byte = ByteO::get_byte_index(data.len(), start);
+        let end_byte = ByteO::get_byte_index(data.len(), end);
+        let mut index = 0;
 
+        let more = if ByteO::BIG_ENDIAN {
             while index < core::mem::size_of::<T>() {
                 let byte = unsafe { *data.get_unchecked(start_byte - index) };
                 output |= T::detruncate(byte) << (8 * index);
@@ -35,26 +39,21 @@ where
 
                 index += 1;
             }
-            (index == core::mem::size_of::<T>()).then_some(end_byte)
-        } else {
-            let start_byte = ByteO::get_byte_index(data.len(), start);
-            let end_byte = ByteO::get_byte_index(data.len(), end);
-            let mut index = 0;
 
+            index <= start_byte && start_byte - index == end_byte
+        } else {
             while index < core::mem::size_of::<T>() && start_byte + index <= end_byte {
                 let byte = unsafe { *data.get_unchecked(start_byte + index) };
                 output |= T::detruncate(byte) << (8 * index);
                 index += 1;
             }
-            (index == core::mem::size_of::<T>()).then_some(end_byte)
+
+            start_byte + index == end_byte
         };
 
-        let max_width = core::mem::size_of::<T>() * 8;
-        let width = end + 1 - start;
-
-        if let Some(more) = more {
+        if more {
             // We're not done yet
-            let last_data_byte = unsafe { *data.get_unchecked(more) };
+            let last_data_byte = unsafe { *data.get_unchecked(end_byte) };
             let mask = (1 << (start % 8)) - 1;
             let last_data_bits = last_data_byte & mask;
             output &= !T::detruncate(mask);
@@ -62,6 +61,9 @@ where
         }
 
         output = output.rotate_right(start % 8);
+
+        let max_width = core::mem::size_of::<T>() * 8;
+        let width = end - start + 1;
 
         if width < max_width {
             output &= (T::ONE << width) - T::ONE;
@@ -79,39 +81,82 @@ where
 ///
 /// ## Safety:
 ///
-/// `start` and `end` must lie in the range `0..=data.len()*8`
+/// - `start` and `end` must lie in the range `0..=data.len()*8`
+/// - `start < end`
+/// - `(end - start + 1) <= core::mem::size_of::<T>() * 8` The bit width must not be bigger than the integer type
 #[inline(always)]
 pub unsafe fn store<T, ByteO: ByteOrder>(value: T, start: usize, end: usize, data: &mut [u8])
 where
     T: Integer,
 {
-    unsafe fn inner<T, ByteO: ByteOrder>(value: T, start: usize, end: usize, data: &mut [u8])
+    #[inline(always)]
+    unsafe fn inner<T, ByteO: ByteOrder>(mut value: T, start: usize, end: usize, data: &mut [u8])
     where
         T: Integer,
     {
-        // Go through start..end, but in a while so we have more control over the index
-        let mut i = start;
-        while i <= end {
-            let byte = unsafe { ByteO::get_byte_from_index_mut(data, i) };
+        // Align to bytes
+        value = value.rotate_left(start % 8);
 
-            if i.is_multiple_of(8) & (i + 7 <= end) {
-                // We are byte aligned and have a full byte of space left
-                // Do a whole byte in one go for extra performance
-                *byte = (value >> (i - start)).truncate();
-                i += 8;
-            } else {
-                // Go bit by bit
-                // Move the target bit all the way to the right so we know where it is
-                let bit = (value >> (i - start)).truncate() & 1;
+        let start_byte = ByteO::get_byte_index(data.len(), start);
+        let end_byte = ByteO::get_byte_index(data.len(), end);
+        let mut index = 0;
 
-                // Clear the bit
-                *byte &= !(1 << (i % 8));
-                // If the bit is set, set the bit in the byte
-                // Not if statement here since this is faster and smaller
-                *byte |= bit << (i % 8);
+        let start_mask = !((1 << start % 8) - 1);
+        let end_mask = (1 << (end + 1) % 8) - 1;
 
-                i += 1;
+        let more = if ByteO::BIG_ENDIAN {
+            while index < core::mem::size_of::<T>() {
+                let mut mask = u8::MAX;
+                if index == 0 {
+                    mask &= start_mask
+                }
+                if start_byte - index == end_byte && end_mask != 0 {
+                    mask &= end_mask;
+                }
+
+                let byte = T::truncate(value >> (8 * index));
+                unsafe {
+                    *data.get_unchecked_mut(start_byte - index) =
+                        *data.get_unchecked(start_byte - index) & !mask | byte & mask
+                };
+
+                if start_byte - index == end_byte {
+                    index += 1;
+                    break;
+                }
+
+                index += 1;
             }
+
+            index <= start_byte && start_byte - index == end_byte
+        } else {
+            while index < core::mem::size_of::<T>() && start_byte + index <= end_byte {
+                let mut mask = u8::MAX;
+                if index == 0 {
+                    mask &= start_mask
+                }
+                if start_byte + index == end_byte && end_mask != 0 {
+                    mask &= end_mask;
+                }
+
+                let byte = T::truncate(value >> (8 * index));
+                unsafe {
+                    *data.get_unchecked_mut(start_byte + index) =
+                        *data.get_unchecked(start_byte + index) & !mask | byte & mask
+                };
+                index += 1;
+            }
+
+            start_byte + index == end_byte
+        };
+
+        if more {
+            let byte = T::truncate(value >> (8 * 0));
+            let mask = !start_mask & end_mask;
+            unsafe {
+                *data.get_unchecked_mut(end_byte) =
+                    *data.get_unchecked(end_byte) & !mask | byte & mask
+            };
         }
     }
 
@@ -129,17 +174,6 @@ pub trait ByteOrder {
 
     /// From the given bit index, get the byte index that is correct for this endianness
     fn get_byte_index(data_len: usize, bit_index: usize) -> usize;
-
-    /// Get a mutable reference to the byte from the data that is correct for the bit index and the endianness.
-    ///
-    /// ## Safety:
-    ///
-    /// `bit_index` must lie in the range `0..data.len()*8`.
-    #[inline]
-    unsafe fn get_byte_from_index_mut(data: &mut [u8], bit_index: usize) -> &mut u8 {
-        debug_assert!((0..data.len() * 8).contains(&bit_index));
-        unsafe { data.get_unchecked_mut(Self::get_byte_index(data.len(), bit_index)) }
-    }
 }
 
 impl ByteOrder for LE {
@@ -206,6 +240,8 @@ pub trait Integer:
     fn sign_extend(self, sign_bit_index: usize) -> Self;
     #[must_use]
     fn rotate_right(self, amount: usize) -> Self;
+    #[must_use]
+    fn rotate_left(self, amount: usize) -> Self;
 }
 
 macro_rules! impl_integer {
@@ -229,6 +265,11 @@ macro_rules! impl_integer {
             #[inline]
             fn rotate_right(self, amount: usize) -> Self {
                 <$target>::rotate_right(self, amount as _)
+            }
+
+            #[inline]
+            fn rotate_left(self, amount: usize) -> Self {
+                <$target>::rotate_left(self, amount as _)
             }
         }
     };
@@ -304,7 +345,6 @@ mod tests {
             reversed_data.reverse();
 
             let total_bits = data.len() * 8;
-
             let start = rand::random_range(0..total_bits - 1);
             let end = (start + rand::random_range(1..=total_bits - start)).min(start + 64);
 
@@ -330,18 +370,19 @@ mod tests {
         use bitvec::{field::BitField, view::BitView};
 
         for _ in 0..10_000 {
-            let mut data = vec![0u8; rand::random_range(1..=16)];
+            let mut data = vec![0xFFu8; rand::random_range(1..=16)];
             rand::fill(&mut data[..]);
             let mut reversed_data = data.clone();
             reversed_data.reverse();
 
             let total_bits = data.len() * 8;
             let start = rand::random_range(0..total_bits - 1);
-            let end = start + rand::random_range(1..=total_bits - start).min(32);
+            let end = (start + rand::random_range(1..=total_bits - start)).min(start + 64);
 
-            let input_data = rand::random::<u32>();
+            let input_data = rand::random::<u64>();
+            // let input_data = 0b10011001u64;
             println!(
-                "{input_data:#034b} -> {start}..{end} @ {:#010b}",
+                "{input_data:064b} -> {start}..{end} @ {:#010b}",
                 Bytes(&data)
             );
 
@@ -349,8 +390,8 @@ mod tests {
             unsafe { store::<_, LE>(input_data, start, end - 1, &mut test_data) };
             let mut check_data = data.clone();
             check_data.view_bits_mut::<bitvec::order::Lsb0>()[start..end].store_le(input_data);
-            println!("LE Lsb0: {:#010b} *", Bytes(&check_data));
-            println!("LE Lsb0: {:#010b}", Bytes(&test_data));
+            println!("LE Lsb0: {:08b} *", Bytes(&check_data));
+            println!("LE Lsb0: {:08b}", Bytes(&test_data));
             assert_eq!(test_data, check_data);
 
             let mut test_data = data.clone();
@@ -358,8 +399,8 @@ mod tests {
             let mut check_data = reversed_data.clone();
             check_data.view_bits_mut::<bitvec::order::Lsb0>()[start..end].store_le(input_data);
             check_data.reverse();
-            println!("BE Lsb0: {:#010b} *", Bytes(&check_data));
-            println!("BE Lsb0: {:#010b}", Bytes(&test_data));
+            println!("BE Lsb0: {:08b} *", Bytes(&check_data));
+            println!("BE Lsb0: {:08b}", Bytes(&test_data));
             assert_eq!(test_data, check_data);
         }
     }
