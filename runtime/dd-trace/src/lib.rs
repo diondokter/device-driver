@@ -222,7 +222,7 @@ const INITIALIZED: usize = 2;
 ///
 /// An error is returned if a trace interface has already been set.
 #[cfg(target_has_atomic = "ptr")]
-pub fn set_trace_interface(
+pub fn set_global_trace_interface(
     logger: &'static dyn TraceInterface,
 ) -> Result<(), SetTraceInterfaceError> {
     match STATE.compare_exchange(
@@ -262,7 +262,7 @@ pub fn set_trace_interface(
 ///
 /// This can be upheld by (for example) making sure that **there are no other
 /// threads**, and that **interrupts are disabled**.
-pub unsafe fn set_trace_interface_racy(
+pub unsafe fn set_global_trace_interface_racy(
     logger: &'static dyn TraceInterface,
 ) -> Result<(), SetTraceInterfaceError> {
     match STATE.load(Ordering::Acquire) {
@@ -296,7 +296,7 @@ impl core::error::Error for SetTraceInterfaceError {}
 /// Returns a reference to the trace interface.
 ///
 /// If a trace interface has not been set, a None is returned.
-pub fn trace_interface() -> Option<&'static dyn TraceInterface> {
+pub fn global_trace_interface() -> Option<&'static dyn TraceInterface> {
     // Acquire memory ordering guarantees that current thread would see any
     // memory writes that happened before store of the value
     // into `STATE` with memory ordering `Release` or stronger.

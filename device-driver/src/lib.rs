@@ -5,6 +5,8 @@
 
 use core::fmt::{Debug, Display};
 use core::marker::PhantomData;
+#[cfg(feature = "trace")]
+use device_driver_trace::encoder::Event;
 
 mod buffer;
 mod command;
@@ -15,17 +17,15 @@ mod repeats;
 
 pub use buffer::*;
 pub use command::*;
-#[cfg(feature = "trace")]
-use device_driver_trace::encoder::Event;
 pub use fieldset::*;
 pub use register::*;
 
 pub use repeats::*;
 
 #[cfg(feature = "trace")]
-pub use device_driver_trace::set_trace_interface as set_global_trace_interface;
-#[cfg(feature = "trace")]
-pub(crate) use device_driver_trace::trace_interface as global_trace_interface;
+pub use device_driver_trace::{
+    global_trace_interface, set_global_trace_interface, set_global_trace_interface_racy,
+};
 
 #[doc(hidden)]
 pub mod ops;
