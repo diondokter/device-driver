@@ -101,8 +101,8 @@ where
         let end_byte = ByteO::get_byte_index(data.len(), end);
         let mut index = 0;
 
-        let start_mask = !((1 << start % 8) - 1);
-        let end_mask = (1 << (end + 1) % 8) - 1;
+        let start_mask = !((1 << (start % 8)) - 1);
+        let end_mask = (1 << ((end + 1) % 8)) - 1;
 
         let more = if ByteO::BIG_ENDIAN {
             while index < core::mem::size_of::<T>() {
@@ -151,7 +151,7 @@ where
         };
 
         if more {
-            let byte = T::truncate(value >> (8 * 0));
+            let byte = T::truncate(value);
             let mask = !start_mask & end_mask;
             unsafe {
                 *data.get_unchecked_mut(end_byte) =
