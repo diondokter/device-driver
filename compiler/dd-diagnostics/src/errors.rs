@@ -936,7 +936,7 @@ pub struct ConversionTypeTooBig {
     pub conversion_type: Span,
     pub conversion: Span,
     pub field_len: u64,
-    pub conversion_len: u64,
+    pub conversion_len: u32,
 }
 
 impl Diagnostic for ConversionTypeTooBig {

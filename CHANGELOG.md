@@ -37,6 +37,7 @@
 #### Other
 
 - The playground now works in non-quirks mode
+- Externs can now only be 512MB size-bits max
 
 ### 2.2.0 (21-10-26)
 

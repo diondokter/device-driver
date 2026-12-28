@@ -1324,7 +1324,7 @@ pub struct Extern {
     /// If true, this extern can be converted infallibly too
     pub supports_infallible: bool,
     /// The user-specified size of the max value of the base type that should be expected
-    pub size_bits: Option<Spanned<u64>>,
+    pub size_bits: Option<Spanned<u32>>,
 
     pub node_info: NodeInfo,
 }

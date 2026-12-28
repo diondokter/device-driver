@@ -953,7 +953,7 @@ impl Shape for Extern {
                                  diagnostics,
                                  node,
                                  ..
-                             }| match u64::try_from(
+                             }| match u32::try_from(
                         property.expression.as_number().unwrap(),
                     ) {
                         Ok(size_bits) => {
@@ -964,7 +964,7 @@ impl Shape for Extern {
                             diagnostics.add(ExternInvalidSizeBits {
                                 extern_name: node.name.span,
                                 size_bits: property.expression.span,
-                                reason: "value must be in the range 0..2^64".into(),
+                                reason: "value must be in the range 0..2^32".into(),
                             });
                             true
                         }

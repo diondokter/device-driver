@@ -26,7 +26,7 @@ impl Pass for ExternValuesChecked {
             match extern_value.base_type.as_fixed_size() {
                 Some(base_type) => {
                     if let Some(size_bits) = extern_value.size_bits
-                        && size_bits.value > base_type.size_bits().into()
+                        && size_bits.value > base_type.size_bits()
                     {
                         diagnostics.add(ExternInvalidSizeBits {
                             extern_name: extern_value.name.span,
