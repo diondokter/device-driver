@@ -26,7 +26,7 @@ impl Span {
         self.end - self.start
     }
 
-    /// Return self if not empty, or the other span if self is empty
+    /// Return self if self is not a dummy, or the other span if self is a dummy
     #[must_use]
     pub fn or(&self, other: Self) -> Self {
         if self.is_dummy() { other } else { *self }

@@ -799,7 +799,6 @@ impl<'a> ObjectMut<'a> {
         }
     }
 
-    /// Return the type conversion value if it exists
     pub fn remove_type_conversion(&mut self) {
         match self {
             ObjectMut::Device(_) => {}
@@ -1325,7 +1324,7 @@ pub struct Extern {
     /// If true, this extern can be converted infallibly too
     pub supports_infallible: bool,
     /// The user-specified size of the max value of the base type that should be expected
-    pub size_bits: Option<Spanned<u64>>,
+    pub size_bits: Option<Spanned<u32>>,
 
     pub node_info: NodeInfo,
 }
