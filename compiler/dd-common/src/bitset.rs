@@ -116,7 +116,7 @@ mod tests {
     }
 
     #[test]
-    #[should_panic = "index out of range, tried to get element 1 from a set with len 1"]
+    #[should_panic = "index out of range, tried to set element 1 from a set with len 1"]
     fn bitset_set_panics() {
         let mut set = BitSet::new();
         set.push(true);
