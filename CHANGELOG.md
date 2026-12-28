@@ -34,6 +34,10 @@
 - Improved fieldset defmt::Format impl. It used to emit multiple writes (2 + num fields), but now the full fieldset is written in one `write!` call.
 - The code that does field loads and stores on fieldsets has been further optimized. It should be more performant and might save you multiple kilobytes of flash
 
+#### Other
+
+- The playground now works in non-quirks mode
+
 ### 2.2.0 (21-10-26)
 
 - Added LSP support, enabled by default in the cli under the `lsp` command
