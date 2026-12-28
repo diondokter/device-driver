@@ -1,5 +1,9 @@
 @import "colors.css";
 
+html {
+    height: 100%;
+}
+
 body {
     background-color: var(--bg-shade-2);
     margin: 0px;
