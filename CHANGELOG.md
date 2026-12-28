@@ -37,6 +37,7 @@
 #### Other
 
 - The playground now works in non-quirks mode
+- Playground now has an input timeout so we're not recompiling on every keypress
 - Externs can now only be 512MB size-bits max
 
 ### 2.2.0 (21-10-26)
