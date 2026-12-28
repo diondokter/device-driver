@@ -799,7 +799,6 @@ impl<'a> ObjectMut<'a> {
         }
     }
 
-    /// Return the type conversion value if it exists
     pub fn remove_type_conversion(&mut self) {
         match self {
             ObjectMut::Device(_) => {}
