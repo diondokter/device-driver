@@ -4,7 +4,7 @@
 
 #### Language
 
-- Add repeats to buffers
+- Added repeats to buffers. This adds a new generic parameter to buffer operations and is thus technically breaking. But naming any operation is unintended use, and so it's released as a minor update.
 - Specifying strides on repeats is now often optional.  
   These syntaxes are now legal (and mean the same thing): `[2 stride _]` or `[2]`.  
   When stride is not specified, the stride will be calculated as follows:
@@ -16,18 +16,18 @@
 
 #### Diagnostics
 
-- Added warnings for unused address properties. This happens when you have a `register-address-type` specified, but there's no register for it to apply for
 - CLI now reports the number of emitted errors, warnings and other diagnostics
+- Added warnings for unused address properties. This happens when you have a `register-address-type` specified, but there's no register for it to apply for
 - Fix patch suggestion for SizeBytesTooLarge error
-- Field bitoverlap now takes into account possible overlap due to repeats on top of itself
+- Field bit overlap warning now takes into account it's possible for fields to overlap with themselves due to repeats with strides smaller than the field size
 - Changed field bitoverlap warning to use the new DDSL syntax
 
 #### LSP
 
-- Added an LSP hover over an address. If the object is repeated, you'll get an overview of all the address for each repeat index
+- Added an LSP hover over for addressed. If the object is repeated, you'll get an overview of all the addresses it occupies (can be multiple due to repeats)
 - Rendered fieldsets in LSP hover now use hex for the (base) value instead of decimal
 - Fixed panic in LSP hover when a conversion type is not defined inline
-- Added field length and fieldset size bits to LSP hover
+- Added field length and fieldset size bits to LSP hover for fields and fieldsets respectively
 
 #### Generated code & runtime
 
