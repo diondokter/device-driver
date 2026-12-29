@@ -8,7 +8,12 @@ homepage.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 keywords = ["device", "driver", "toolkit"]
-categories = ["embedded", "hardware-support", "development-tools", "command-line-utilities"]
+categories = [
+    "embedded",
+    "hardware-support",
+    "development-tools",
+    "command-line-utilities",
+]
 description = "The command line compiler for the device-driver toolkit"
 default-run = "ddc"
 
@@ -21,15 +26,17 @@ device-driver-core.workspace = true
 device-driver-diagnostics.workspace = true
 device-driver-converter = { workspace = true, optional = true }
 device-driver-lsp = { workspace = true, optional = true }
-device-driver-trace = { workspace = true, features = ["std"] }
+device-driver-trace = { workspace = true, features = ["std"], optional = true }
 device-driver-lexer = { workspace = true }
 device-driver-parser = { workspace = true }
 device-driver-mir = { workspace = true }
 
 clap.workspace = true
 
+serialport = { version = "4.10.1", default-features = false, optional = true }
+
 [features]
-default = ["lsp"]
+default = ["lsp", "decode", "serial"]
 
 # Enable the gen-docs command. Requires nightly to build
 gen-docs = ["device-driver-core/gen-docs"]
@@ -39,6 +46,13 @@ converter-dd-v1 = ["_converter", "device-driver-converter/dd-v1"]
 
 # Enable LSP support
 lsp = ["dep:device-driver-lsp"]
+
+# Enable trace decoding
+decode = ["dep:device-driver-trace"]
+# Enable serial port support for trace decoding
+serial = ["dep:serialport"]
+# Enable the use of libudev for the serial port on linux systems. It's required to have the libudev and pkg-config headers installed to build: https://github.com/serialport/serialport-rs/tree/v4.10.1#dependencies
+libudev = ["serialport?/libudev"]
 
 # Private feature
 _converter = ["dep:device-driver-converter"]

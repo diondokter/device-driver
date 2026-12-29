@@ -3,6 +3,7 @@ use device_driver_core::CompileOptions;
 use device_driver_diagnostics::{DynError, Metadata, ResultExt};
 use std::{io::Write, path::PathBuf, process::ExitCode};
 
+#[cfg(feature = "decode")]
 mod decode;
 
 #[derive(Parser, Debug)]
@@ -24,8 +25,9 @@ enum Command {
     #[cfg(feature = "lsp")]
     /// Run the lsp server
     Lsp,
+    #[cfg(feature = "decode")]
     /// Decode trace events to human readable output
-    Decode(DecodeArgs),
+    Decode(decode::DecodeArgs),
 }
 
 #[derive(Parser, Debug)]
@@ -64,44 +66,11 @@ struct ConverterArgs {
     source_format: device_driver_converter::SourceFormat,
 }
 
-#[derive(Parser, Debug)]
-#[command(no_binary_name = true, bin_name = "")]
-struct DecodeArgs {
-    #[command(subcommand)]
-    input: DecodeIngest,
-    /// The behavior for when end-of-file is reached
-    #[arg(global = true, long, default_value = "exit")]
-    eof: EofBehavior,
-    /// The manifests the decoder uses to decode the trace events.
-    /// When not specified, the current working directory will be scanned for all `.ddsl` files.
-    #[arg(long, global = true)]
-    manifests: Option<Vec<PathBuf>>,
-    /// Specify how the trace is rendered
-    #[arg(long, global = true, default_value = "fancy")]
-    style: device_driver_trace::correlator::DisplayStyle,
-}
-
-#[derive(Debug, Clone, clap::Subcommand)]
-enum DecodeIngest {
-    /// Take the trace bytes from stdin
-    Stdin,
-    /// Take the trace bytes from a file
-    File { path: PathBuf },
-}
-
-#[derive(Debug, Clone, clap::ValueEnum)]
-enum EofBehavior {
-    /// Keep reading the stream. This can be used for live data streaming
-    Retry,
-    /// Exit the program when the end of stream is reached
-    Exit,
-}
-
 fn main() -> ExitCode {
     match run() {
         Ok(exit) => exit,
         Err(error) => {
-            eprintln!("{error:#}");
+            eprintln!("error: {error:#}");
             ExitCode::FAILURE
         }
     }
@@ -128,6 +97,7 @@ fn run() -> Result<ExitCode, DynError> {
                 Ok(ExitCode::FAILURE)
             }
         }
+        #[cfg(feature = "decode")]
         Command::Decode(decode_args) => decode::decode(decode_args),
     }
 }
