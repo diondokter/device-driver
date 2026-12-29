@@ -51,7 +51,7 @@ impl Pass for FieldConversionValid {
                                 conversion_type: target_enum.name.span,
                                 conversion: conversion.type_ref.span,
                                 field_len: field.field_address.len(),
-                                conversion_len: target_enum_size.into(),
+                                conversion_len: target_enum_size,
                             });
                             removals.insert(field_id.into());
                             continue;
@@ -135,9 +135,9 @@ impl Pass for FieldConversionValid {
                         let target_extern_size = target_extern
                             .size_bits
                             .map(|v| v.value)
-                            .unwrap_or(u64::from(target_extern_base_type.size_bits()));
+                            .unwrap_or(target_extern_base_type.size_bits());
 
-                        if target_extern_size > field.field_address.len() {
+                        if target_extern_size as u64 > field.field_address.len() {
                             diagnostics.add(ConversionTypeTooBig {
                                 field: field.name.span,
                                 field_address: field.field_address.span,

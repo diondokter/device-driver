@@ -64,7 +64,7 @@ const DEFAULT_CODE = `device Tmp102 {
                     interrupt: 1,
                 },
             /// If the POL bit is set to 0 (default), the ALERT pin becomes active low. When the POL bit is set to 1,
-            /// the ALERT pin becomes active high and the state of the ALERT pin is inverted. 
+            /// the ALERT pin becomes active high and the state of the ALERT pin is inverted.
             field polarity 10,
             /// The amount of fault conditions required to trigger the ALERT status
             field fault-queue 12:11 -> _ as
@@ -82,7 +82,7 @@ const DEFAULT_CODE = `device Tmp102 {
             field resolution 14:13 RO,
             /// When the device is in Shutdown Mode, writing a 1 to the OS bit starts a single temperature conversion.
             /// During the conversion, the OS bit reads '0'.
-            /// The device returns to the shutdown state at the completion of the single conversion. 
+            /// The device returns to the shutdown state at the completion of the single conversion.
             field one-shot 15,
         },
     },
@@ -165,7 +165,15 @@ function setup(): PageContext {
         compilerOptionsInput.addEventListener(event, recompile);
     });
 
-    (editors.codeEditor.getModel() ?? throwExpression("No code-editor model")).onDidChangeContent(recompile);
+    let recompile_timeout: any = null;
+    const scheduleRecompile = () => {
+        if (recompile_timeout != null) {
+            clearTimeout(recompile_timeout);
+        }
+        recompile_timeout = setTimeout(recompile, 250);
+    };
+    (editors.codeEditor.getModel() ?? throwExpression("No code-editor model")).onDidChangeContent(scheduleRecompile);
+
     let reset_timeout: any = null;
     const ro = new ResizeObserver(_ => {
         if (reset_timeout != null) {
@@ -262,7 +270,7 @@ function elementCharWidth(element: Element): number {
     return charsPerLine;
 }
 
-/** 
+/**
  * @param {String} diagnostics
  * @returns {String}
  * */

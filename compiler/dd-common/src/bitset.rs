@@ -40,7 +40,7 @@ impl BitSet {
     pub fn set(&mut self, index: usize, value: bool) {
         if index >= self.len {
             panic!(
-                "index out of range, tried to get element {index} from a set with len {}",
+                "index out of range, tried to set element {index} from a set with len {}",
                 self.len
             );
         }
@@ -116,7 +116,7 @@ mod tests {
     }
 
     #[test]
-    #[should_panic = "index out of range, tried to get element 1 from a set with len 1"]
+    #[should_panic = "index out of range, tried to set element 1 from a set with len 1"]
     fn bitset_set_panics() {
         let mut set = BitSet::new();
         set.push(true);
