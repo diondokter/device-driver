@@ -351,7 +351,6 @@ impl CorrelatedEvent {
         }
         for operation in &self.operations {
             operation.fmt_into(w, style)?;
-            writeln!(w)?;
         }
 
         Ok(())
@@ -465,14 +464,33 @@ impl CorrelatedAction {
                 )
             } else if !bytes.is_empty() {
                 // Just bytes without associated fieldset (likely buffer)
-                write!(w, "{DIM}>{RESET} ")?;
-                for (index, byte) in bytes.iter().enumerate() {
-                    if index != 0 {
-                        write!(w, ", ")?;
+
+                let max_bytes_per_row = w
+                    .width()
+                    .map(|width| ((width - 2) / 3).next_power_of_two() / 2)
+                    .unwrap_or(usize::MAX);
+
+                for chunk in bytes.chunks(max_bytes_per_row) {
+                    write!(w, "{DIM}>{RESET} {GREEN}")?;
+                    for byte in chunk {
+                        write!(w, "{byte:02X} ")?;
                     }
-                    write!(w, "{GREEN}{byte:02X}{RESET}")?;
+                    writeln!(w, "{RESET}")?;
+
+                    write!(w, "{DIM}{GREEN}= ")?;
+                    for b in chunk {
+                        if let Some(c) = char::from_u32(*b as u32)
+                            && c.is_ascii()
+                        {
+                            write!(w, "{:^3}", c.escape_debug().to_string())?;
+                        } else {
+                            write!(w, " � ")?;
+                        }
+                    }
+                    writeln!(w, "{RESET}")?;
                 }
-                writeln!(w)
+
+                Ok(())
             } else {
                 Ok(())
             }
