@@ -137,7 +137,7 @@ where
 
     fn send_none_event(&mut self, _index: Option<i32>) {
         #[cfg(feature = "trace")]
-        if let Some(trace_interface) = crate::global_trace_interface() {
+        if let Some(trace_interface) = crate::trace::global_trace_interface() {
             use device_driver_trace::encoder::Event;
 
             Event::new(trace_interface, B::SOURCE_CRC).send_final_frame(trace_interface, |f| {
@@ -153,7 +153,7 @@ where
 
     fn send_single_event(&mut self, _index: Option<i32>, _fs: &impl Fieldset, _write: bool) {
         #[cfg(feature = "trace")]
-        if let Some(trace_interface) = crate::global_trace_interface() {
+        if let Some(trace_interface) = crate::trace::global_trace_interface() {
             use device_driver_trace::encoder::Event;
 
             Event::new(trace_interface, B::SOURCE_CRC).send_final_frame(trace_interface, |f| {
@@ -170,7 +170,7 @@ where
 
     fn start_inout_event(&mut self, _index: Option<i32>, _in: &impl Fieldset) -> ModifyEvent {
         #[cfg(feature = "trace")]
-        if let Some(trace_interface) = crate::global_trace_interface() {
+        if let Some(trace_interface) = crate::trace::global_trace_interface() {
             Some(
                 Event::new(trace_interface, B::SOURCE_CRC).send_frame(trace_interface, |f| {
                     f.send_timestamp(trace_interface.timestamp());
@@ -190,7 +190,7 @@ where
     fn finish_inout_event(&mut self, _event: ModifyEvent, _out: &impl Fieldset) {
         #[cfg(feature = "trace")]
         if let Some(event) = _event {
-            if let Some(trace_interface) = crate::global_trace_interface() {
+            if let Some(trace_interface) = crate::trace::global_trace_interface() {
                 event.send_final_frame(trace_interface, |f| {
                     f.send_bytes(false, _out.as_slice());
                 });

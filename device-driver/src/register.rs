@@ -175,7 +175,7 @@ where
 
     fn send_single_event(&mut self, _index: Option<i32>, _register: &impl Fieldset, _write: bool) {
         #[cfg(feature = "trace")]
-        if let Some(trace_interface) = crate::global_trace_interface() {
+        if let Some(trace_interface) = crate::trace::global_trace_interface() {
             Event::new(trace_interface, B::SOURCE_CRC).send_final_frame(trace_interface, |f| {
                 f.send_timestamp(trace_interface.timestamp());
                 f.send_object_identifier(&device_driver_trace::ObjectIdentifier::new(
@@ -197,7 +197,7 @@ where
         _write: bool,
     ) {
         #[cfg(feature = "trace")]
-        if let Some(trace_interface) = crate::global_trace_interface() {
+        if let Some(trace_interface) = crate::trace::global_trace_interface() {
             Event::new(trace_interface, B::SOURCE_CRC).send_final_frame(trace_interface, |f| {
                 f.send_timestamp(trace_interface.timestamp());
                 for i in 0.._array_len as i32 * _stride {
@@ -218,7 +218,7 @@ where
         _register: &impl Fieldset,
     ) -> ModifyEvent {
         #[cfg(feature = "trace")]
-        if let Some(trace_interface) = crate::global_trace_interface() {
+        if let Some(trace_interface) = crate::trace::global_trace_interface() {
             Some(
                 Event::new(trace_interface, B::SOURCE_CRC).send_frame(trace_interface, |f| {
                     f.send_timestamp(trace_interface.timestamp());
@@ -243,7 +243,7 @@ where
         _register: &impl Fieldset,
     ) -> ModifyEvent {
         #[cfg(feature = "trace")]
-        if let Some(trace_interface) = crate::global_trace_interface() {
+        if let Some(trace_interface) = crate::trace::global_trace_interface() {
             Some(
                 Event::new(trace_interface, B::SOURCE_CRC).send_frame(trace_interface, |f| {
                     f.send_timestamp(trace_interface.timestamp());
@@ -265,7 +265,7 @@ where
     fn finish_modify_event(&mut self, _event: ModifyEvent, _register: &impl Fieldset) {
         #[cfg(feature = "trace")]
         if let Some(event) = _event {
-            if let Some(trace_interface) = crate::global_trace_interface() {
+            if let Some(trace_interface) = crate::trace::global_trace_interface() {
                 event.send_final_frame(trace_interface, |f| {
                     f.send_bytes(true, _register.as_slice());
                 });
@@ -1228,7 +1228,7 @@ where
     fn send_event_frame<FS, LocalAccess>(&mut self, _plan: &Plan<AddressType, FS, LocalAccess>) {
         #[cfg(feature = "trace")]
         if let Some(trace_event) = self.trace_event.as_mut()
-            && let Some(trace_interface) = crate::global_trace_interface()
+            && let Some(trace_interface) = crate::trace::global_trace_interface()
         {
             trace_event.send_frame_ref(trace_interface, |f| {
                 for i in 0.._plan.array_len as i32 {
@@ -1381,7 +1381,7 @@ where
     fn send_modify_start_event(&mut self) {
         #[cfg(feature = "trace")]
         if let Some(event) = self.trace_event.as_mut()
-            && let Some(trace_interface) = crate::global_trace_interface()
+            && let Some(trace_interface) = crate::trace::global_trace_interface()
         {
             event.send_frame_ref(trace_interface, |f| {
                 f.send_bytes(false, self.field_sets.as_slice());
@@ -1392,7 +1392,7 @@ where
     fn send_final_event(&mut self, _write: bool) {
         #[cfg(feature = "trace")]
         if let Some(event) = self.trace_event.take()
-            && let Some(trace_interface) = crate::global_trace_interface()
+            && let Some(trace_interface) = crate::trace::global_trace_interface()
         {
             event.send_final_frame(trace_interface, |f| {
                 f.send_timestamp(trace_interface.timestamp());

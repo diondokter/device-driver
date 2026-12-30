@@ -144,7 +144,7 @@ where
 
     fn send_event(&mut self, _index: Option<i32>, _bytes: &[u8], _write: bool) {
         #[cfg(feature = "trace")]
-        if let Some(trace_interface) = crate::global_trace_interface() {
+        if let Some(trace_interface) = crate::trace::global_trace_interface() {
             use device_driver_trace::encoder::Event;
 
             Event::new(trace_interface, B::SOURCE_CRC).send_final_frame(trace_interface, |f| {

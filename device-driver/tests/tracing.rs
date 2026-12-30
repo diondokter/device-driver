@@ -102,7 +102,7 @@ static INTERFACE: TestTraceInterface = TestTraceInterface::new();
 #[test]
 fn test_single_modify() {
     let _tl = TEST_LOCK.lock().unwrap();
-    let _ = device_driver::set_global_trace_interface(&INTERFACE);
+    let _ = device_driver::trace::set_global_trace_interface(&INTERFACE);
     INTERFACE.reset();
     INTERFACE.set_timestamp(Some(1_001_000));
 
@@ -144,7 +144,7 @@ fn test_single_modify() {
 #[test]
 fn test_bulk_modify() {
     let _tl = TEST_LOCK.lock().unwrap();
-    let _ = device_driver::set_global_trace_interface(&INTERFACE);
+    let _ = device_driver::trace::set_global_trace_interface(&INTERFACE);
     INTERFACE.reset();
     INTERFACE.set_timestamp(None);
 
@@ -197,7 +197,7 @@ fn test_bulk_modify() {
 #[test]
 fn test_none_command() {
     let _tl = TEST_LOCK.lock().unwrap();
-    let _ = device_driver::set_global_trace_interface(&INTERFACE);
+    let _ = device_driver::trace::set_global_trace_interface(&INTERFACE);
     INTERFACE.reset();
     INTERFACE.set_timestamp(Some(1_001_000));
 
@@ -232,7 +232,7 @@ fn test_none_command() {
 #[test]
 fn test_in_command() {
     let _tl = TEST_LOCK.lock().unwrap();
-    let _ = device_driver::set_global_trace_interface(&INTERFACE);
+    let _ = device_driver::trace::set_global_trace_interface(&INTERFACE);
     INTERFACE.reset();
     INTERFACE.set_timestamp(Some(1_001_000));
 
@@ -270,7 +270,7 @@ fn test_in_command() {
 #[test]
 fn test_out_command() {
     let _tl = TEST_LOCK.lock().unwrap();
-    let _ = device_driver::set_global_trace_interface(&INTERFACE);
+    let _ = device_driver::trace::set_global_trace_interface(&INTERFACE);
     INTERFACE.reset();
     INTERFACE.set_timestamp(Some(1_001_000));
 
@@ -305,7 +305,7 @@ fn test_out_command() {
 #[test]
 fn test_inout_command() {
     let _tl = TEST_LOCK.lock().unwrap();
-    let _ = device_driver::set_global_trace_interface(&INTERFACE);
+    let _ = device_driver::trace::set_global_trace_interface(&INTERFACE);
     INTERFACE.reset();
     INTERFACE.set_timestamp(Some(1_001_000));
 
@@ -343,7 +343,7 @@ fn test_inout_command() {
 #[test]
 fn test_buffer() {
     let _tl = TEST_LOCK.lock().unwrap();
-    let _ = device_driver::set_global_trace_interface(&INTERFACE);
+    let _ = device_driver::trace::set_global_trace_interface(&INTERFACE);
     INTERFACE.reset();
     INTERFACE.set_timestamp(Some(1_001_000));
 

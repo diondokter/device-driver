@@ -23,18 +23,20 @@ pub use register::*;
 pub use repeats::*;
 
 #[cfg(feature = "trace")]
-pub use device_driver_trace::{
-    global_trace_interface, set_global_trace_interface, set_global_trace_interface_racy,
-};
+/// The public interface for the tracing APIs
+pub mod trace {
+    #[cfg(all(feature = "trace", target_has_atomic = "ptr"))]
+    pub use device_driver_trace::set_global_trace_interface;
+    pub use device_driver_trace::{
+        TraceInterface, Write, global_trace_interface, set_global_trace_interface_racy,
+    };
+}
 
 #[doc(hidden)]
 pub mod ops;
 
 #[cfg(feature = "macros")]
 pub use device_driver_macros::*;
-
-#[cfg(feature = "trace")]
-pub use device_driver_trace::TraceInterface;
 
 /// Trait implemented on every generated block/device.
 ///
@@ -81,7 +83,7 @@ pub trait Block: Sized {
             next_address: None,
             field_sets: (),
             #[cfg(feature = "trace")]
-            trace_event: crate::global_trace_interface()
+            trace_event: crate::trace::global_trace_interface()
                 .map(|interface| Event::new(interface, Self::SOURCE_CRC)),
             _phantom: PhantomData,
         }
@@ -110,7 +112,7 @@ pub trait Block: Sized {
             next_address: None,
             field_sets: (),
             #[cfg(feature = "trace")]
-            trace_event: crate::global_trace_interface()
+            trace_event: crate::trace::global_trace_interface()
                 .map(|interface| Event::new(interface, Self::SOURCE_CRC)),
             _phantom: PhantomData,
         }
@@ -139,7 +141,7 @@ pub trait Block: Sized {
             next_address: None,
             field_sets: (),
             #[cfg(feature = "trace")]
-            trace_event: crate::global_trace_interface()
+            trace_event: crate::trace::global_trace_interface()
                 .map(|interface| Event::new(interface, Self::SOURCE_CRC)),
             _phantom: PhantomData,
         }
