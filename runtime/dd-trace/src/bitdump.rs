@@ -383,7 +383,7 @@ impl BitdumpFormatter {
                     write!(f, "{space}{bit_style_mod}{color}{bit_value}{RESET}{space}")?;
                 }
             } else {
-                write!(f, "{space}{bit_style_mod}{bit_value}{space}")?;
+                write!(f, "{space}{bit_style_mod}{bit_value}{RESET}{space}")?;
             }
         }
 
