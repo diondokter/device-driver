@@ -216,7 +216,7 @@ const INITIALIZED: usize = 2;
 /// This method is available even when the `std` feature is disabled. However,
 /// it is currently unavailable on `thumbv6` targets, which lack support for
 /// some atomic operations which are used by this function. Even on those
-/// targets, [`set_trace_interface_racy`] will be available.
+/// targets, [`set_global_trace_interface_racy`] will be available.
 ///
 /// # Errors
 ///
@@ -248,17 +248,17 @@ pub fn set_global_trace_interface(
     }
 }
 
-/// A thread-unsafe version of [`set_trace_interface`].
+/// A thread-unsafe version of [`set_global_trace_interface`].
 ///
 /// This function is available on all platforms, even those that do not have
-/// support for atomics that is needed by [`set_trace_interface`].
+/// support for atomics that is needed by [`set_global_trace_interface`].
 ///
-/// In almost all cases, [`set_trace_interface`] should be preferred.
+/// In almost all cases, [`set_global_trace_interface`] should be preferred.
 ///
 /// # Safety
 ///
 /// This function is only safe to call when it cannot race with any other
-/// calls to `set_trace_interface` or `set_trace_interface_racy`.
+/// calls to `set_global_trace_interface` or `set_global_trace_interface_racy`.
 ///
 /// This can be upheld by (for example) making sure that **there are no other
 /// threads**, and that **interrupts are disabled**.
@@ -281,7 +281,7 @@ pub unsafe fn set_global_trace_interface_racy(
     }
 }
 
-/// The type returned by [`set_trace_interface`] if [`set_trace_interface`] has already been called.
+/// The type returned by [`set_global_trace_interface`] if [`set_global_trace_interface`] has already been called.
 #[allow(missing_copy_implementations)]
 #[derive(Debug)]
 pub struct SetTraceInterfaceError(());
