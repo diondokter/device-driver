@@ -42,7 +42,7 @@ impl BitdumpFormatter {
         name: Option<String>,
         data: Vec<u8>,
         data_diff: Option<Vec<u8>>,
-        fields: Vec<Field>,
+        mut fields: Vec<Field>,
         borders: bool,
         max_width: Option<usize>,
     ) -> Self {
@@ -53,9 +53,11 @@ impl BitdumpFormatter {
         let mut sections = Vec::<Section>::new();
         let mut running_index = 0usize;
 
+        fields.sort_by_key(|field| field.ranges[0].start);
+
         // Gather all field ranges and sort by start bit, also produce re-indexed field internal
         // bit position
-        let mut all_ranges: Vec<(usize, &Range<usize>, Range<usize>)> = fields
+        let all_ranges: Vec<(usize, &Range<usize>, Range<usize>)> = fields
             .iter()
             .enumerate()
             .flat_map(|(i, f)| {
@@ -71,8 +73,6 @@ impl BitdumpFormatter {
                     .collect::<Vec<_>>() // we need to collect here so offset is updated properly
             })
             .collect();
-
-        all_ranges.sort_by_key(|(_, r, _)| r.start);
 
         for (field_index, range, internal_range) in all_ranges {
             let field = &fields[field_index];
@@ -469,6 +469,7 @@ impl BitdumpFormatter {
             })
             .filter(|(_, f)| !f.reserved)
             .collect();
+
         if non_reserved.is_empty() {
             return Ok(());
         }
@@ -506,15 +507,18 @@ impl BitdumpFormatter {
         for (i, (section, field)) in non_reserved.iter().rev().enumerate() {
             let color = COLORS[section.color_index];
             let last = i + 1 == non_reserved.len();
-            let separator = '┆';
-            let addr = format!(
-                "{addr_h}:{addr_l}",
-                addr_h = field.ranges[0].end,
-                addr_l = field.ranges[0].start,
-            );
+            let addr = if field.ranges[0].len() == 1 {
+                field.ranges[0].start.to_string()
+            } else {
+                format!(
+                    "{addr_h}:{addr_l}",
+                    addr_h = field.ranges[0].end - 1,
+                    addr_l = field.ranges[0].start,
+                )
+            };
             write!(
                 f,
-                "{DIM}{idx:>2} {separator} {addr:^addr_width$} {separator}{RESET} {color}{name:<name_width$} {RESET}{DIM}{separator}{RESET} {bv:<bv_width$} ",
+                "{DIM}{idx:>2} ┆ {addr:^addr_width$} ┆{RESET} {color}{name:<name_width$} {RESET}{DIM}┆{RESET} {bv:<bv_width$} ",
                 idx = section.field_index + 1,
                 name = field.name,
                 name_width = max_name_width,
@@ -534,7 +538,7 @@ impl BitdumpFormatter {
             }
 
             if max_converted_value_width.is_some() {
-                write!(f, "{DIM}{separator}{RESET} ")?;
+                write!(f, "{DIM}┆{RESET} ")?;
             }
 
             if let Some(cv) = &field.converted_value {
