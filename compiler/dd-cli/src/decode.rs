@@ -5,7 +5,7 @@ use std::{
 use clap::Parser;
 use device_driver_diagnostics::{DynError, ResultExt};
 use device_driver_trace::{
-    correlator::{DisplayStyle, RenderTarget},
+    correlator::RenderTarget,
     decoder::{DecodeError, StreamingDecoder},
 };
 
@@ -294,7 +294,7 @@ pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
                 Ok(event) => {
                     if let Err(e) = device_driver_trace::correlator::render_event_into(
                         &mut RenderTarget::new_auto_width(&mut std::io::stdout().lock()),
-                        DisplayStyle::Fancy,
+                        args.style,
                         &manifests,
                         event,
                     ) {
