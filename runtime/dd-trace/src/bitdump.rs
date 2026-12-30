@@ -372,10 +372,10 @@ impl BitdumpFormatter {
             let bit_value = if self.get_bit(bit) { "1" } else { "0" };
             let bit_style_mod = if !self.is_bit_diffed(bit) { DIM } else { "" };
             let sec_idx = self.section_index_at(bit);
+            let space = if self.borders { " " } else { "" };
             if let Some(si) = sec_idx {
                 let sec = &self.sections[si];
                 let field = &self.fields[sec.field_index];
-                let space = if self.borders { " " } else { "" };
                 if field.reserved {
                     write!(f, "{space}{bit_style_mod}{GRAY}{bit_value}{RESET}{space}")?; // 2 spaces before, 1 after → visible 4
                 } else {
@@ -383,7 +383,7 @@ impl BitdumpFormatter {
                     write!(f, "{space}{bit_style_mod}{color}{bit_value}{RESET}{space}")?;
                 }
             } else {
-                write!(f, " {bit_style_mod}{bit_value} ")?;
+                write!(f, "{space}{bit_style_mod}{bit_value}{space}")?;
             }
         }
 
