@@ -479,10 +479,13 @@ impl CorrelatedAction {
 
                     write!(w, "{DIM}{GREEN}= ")?;
                     for b in chunk {
-                        if let Some(c) = char::from_u32(*b as u32)
-                            && c.is_ascii()
-                        {
-                            write!(w, "{:^3}", c.escape_debug().to_string())?;
+                        if let Some(c) = char::from_u32(*b as u32) {
+                            let escaped = c.escape_debug().to_string();
+                            if escaped.len() > 2 {
+                                write!(w, " � ")?;
+                            } else {
+                                write!(w, "{escaped:^3}")?;
+                            }
                         } else {
                             write!(w, " � ")?;
                         }
