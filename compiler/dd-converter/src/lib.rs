@@ -30,6 +30,6 @@ pub fn convert(_source: &str, format: SourceFormat) -> Result<String, DynError> 
     match format {
         #[cfg(feature = "dd-v1")]
         SourceFormat::DeviceDriverV1 { sub_format } => dd_v1::convert(_source, sub_format)
-            .with_message(|| format!("converting device-driver v1 format {sub_format:?}")),
+            .with_context(|| format!("converting device-driver v1 format {sub_format:?}")),
     }
 }

@@ -87,7 +87,7 @@ pub fn run_passes(
     };
 
     if options.check_assumptions {
-        check_assumptions(&passes, true).with_message(|| "checking mir pass assumptions")?;
+        check_assumptions(&passes, true).context("checking mir pass assumptions")?;
     }
 
     let mut timings = Vec::with_capacity(passes.len());
@@ -185,7 +185,7 @@ impl PassInfo {
         diagnostics: &mut Diagnostics,
     ) -> Result<(), DynError> {
         let removals = P::run_pass(manifest, diagnostics)
-            .with_message(|| format!("could not finish {} MIR pass", type_name::<P>()))?;
+            .with_context(|| format!("could not finish {} MIR pass", type_name::<P>()))?;
         for removal in removals {
             manifest.remove_object(removal);
         }

@@ -23,7 +23,7 @@ impl Document {
         let tokens = device_driver_lexer::lex(&source);
         let ast = device_driver_parser::parse(&tokens, &mut diagnostics);
         let (mir, _) = device_driver_mir::lower_ast(&ast, &Default::default(), &mut diagnostics)
-            .with_message(|| "lower ast into MIR")?;
+            .context("lower ast into MIR")?;
 
         Ok((
             Document {
