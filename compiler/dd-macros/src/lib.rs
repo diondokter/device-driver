@@ -92,7 +92,7 @@ fn try_create_device(input: Input) -> Result<TokenStream, DynError> {
                 ))
             })?;
             file.read_to_string(&mut source)
-                .with_message(|| "could not read manifest file")?;
+                .context("could not read manifest file")?;
             (source, source_path.display().to_string())
         }
     };
@@ -124,7 +124,7 @@ fn try_create_device(input: Input) -> Result<TokenStream, DynError> {
     output
         .parse()
         .map_err(|e: proc_macro::LexError| DynError::new(e.to_string()))
-        .with_message(|| "could not parse the output")
+        .context("could not parse the output")
 }
 
 enum Source {

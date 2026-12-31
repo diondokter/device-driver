@@ -60,12 +60,12 @@ pub fn compile(source: &str, options: CompileOptions) -> Result<(String, Diagnos
     let (mir, mir_timings) = {
         let _t = timings.start_mir();
         device_driver_mir::lower_ast(&ast, &options.mir_options, &mut diagnostics)
-            .with_message(|| "could not lower AST to MIR")?
+            .context("could not lower AST to MIR")?
     };
     timings.set_mir_timings(mir_timings);
     let lir = {
         let _t = timings.start_lir();
-        device_driver_lir::lower_mir(mir).with_message(|| "could not lower MIR to LIR")?
+        device_driver_lir::lower_mir(mir).context("could not lower MIR to LIR")?
     };
     let mut code = {
         let _t = timings.start_codegen();
@@ -119,7 +119,7 @@ For more information about device-driver, visit the website: {}",
 
 #[cfg(feature = "gen-docs")]
 pub fn gen_docs(output_path: &std::path::Path) -> Result<(), DynError> {
-    std::fs::create_dir_all(output_path).with_message(|| {
+    std::fs::create_dir_all(output_path).with_context(|| {
         format!(
             "creating folder for gen-docs output at {}",
             output_path.display()
@@ -128,26 +128,25 @@ pub fn gen_docs(output_path: &std::path::Path) -> Result<(), DynError> {
 
     let parser_folder = output_path.join("parser");
     if !parser_folder.exists() {
-        std::fs::create_dir(&parser_folder).with_message(|| {
+        std::fs::create_dir(&parser_folder).with_context(|| {
             format!(
                 "creating folder for gen-docs parser output at {}",
                 parser_folder.display()
             )
         })?;
     }
-    device_driver_parser::gen_docs::gen_docs(&parser_folder)
-        .with_message(|| "gen-docs for parser")?;
+    device_driver_parser::gen_docs::gen_docs(&parser_folder).context("gen-docs for parser")?;
 
     let mir_shapes_folder = output_path.join("mir-shapes");
     if !mir_shapes_folder.exists() {
-        std::fs::create_dir(&mir_shapes_folder).with_message(|| {
+        std::fs::create_dir(&mir_shapes_folder).with_context(|| {
             format!(
                 "creating folder for gen-docs mir-shapes output at {}",
                 mir_shapes_folder.display()
             )
         })?;
     }
-    device_driver_mir::gen_docs(&mir_shapes_folder).with_message(|| "gen-docs for mir shapes")?;
+    device_driver_mir::gen_docs(&mir_shapes_folder).context("gen-docs for mir shapes")?;
 
     Ok(())
 }
@@ -168,9 +167,7 @@ fn format_code(input: &str) -> Result<String, DynError> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    let mut child = cmd
-        .spawn()
-        .with_message(|| "error while spawning rustfmt")?;
+    let mut child = cmd.spawn().context("error while spawning rustfmt")?;
     let mut child_stdin = child.stdin.take().unwrap();
     let mut child_stdout = child.stdout.take().unwrap();
 
@@ -181,10 +178,10 @@ fn format_code(input: &str) -> Result<String, DynError> {
         s.spawn(|| {
             child_stdin
                 .write_all(input.as_bytes())
-                .with_message(|| "couldn't write input to rustfmt")?;
+                .context("couldn't write input to rustfmt")?;
             child_stdin
                 .flush()
-                .with_message(|| "couldn't flush input to rustfmt")?;
+                .context("couldn't flush input to rustfmt")?;
             drop(child_stdin);
             Result::<(), DynError>::Ok(())
         });

@@ -100,10 +100,10 @@ fn build(args: BuildArgs) -> Result<ExitCode, DynError> {
     };
 
     let source = std::fs::read_to_string(&source_path)
-        .with_message(|| format!("Failed to open input file at: {:?}", source_path.display()))?;
+        .with_context(|| format!("Failed to open input file at: {:?}", source_path.display()))?;
 
-    let (output, diagnostics) = device_driver_core::compile(&source, args.options)
-        .with_message(|| "internal compilation error")?;
+    let (output, diagnostics) =
+        device_driver_core::compile(&source, args.options).context("internal compilation error")?;
 
     let diagnostics_has_error = diagnostics.has_error();
 
@@ -129,7 +129,7 @@ fn build(args: BuildArgs) -> Result<ExitCode, DynError> {
     }
 
     let output_writer: &mut dyn Write = match &args.output_path {
-        Some(path) => &mut std::fs::File::create(path).with_message(|| {
+        Some(path) => &mut std::fs::File::create(path).with_context(|| {
             format!(
                 "could not create the output file at: {:?}. Does its directory exist?",
                 path.display()
@@ -141,7 +141,7 @@ fn build(args: BuildArgs) -> Result<ExitCode, DynError> {
     let mut output_writer = std::io::BufWriter::new(output_writer);
     output_writer
         .write_all(output.as_bytes())
-        .with_message(|| {
+        .with_context(|| {
             format!(
                 "could not write output to {}",
                 args.output_path
@@ -162,41 +162,41 @@ fn gen_docs(args: GenDocsArgs) -> Result<ExitCode, DynError> {
     use clap::CommandFactory;
 
     let cli_folder = args.output_path.join("options");
-    std::fs::create_dir_all(&cli_folder).with_message(|| "creating options folder")?;
+    std::fs::create_dir_all(&cli_folder).context("creating options folder")?;
     std::fs::write(
         cli_folder.join("cli-help.txt"),
         Args::command().render_long_help().to_string(),
     )
-    .with_message(|| "writing cli-help file")?;
+    .context("writing cli-help file")?;
     std::fs::write(
         cli_folder.join("cli-build-help.txt"),
         BuildArgs::command().render_long_help().to_string(),
     )
-    .with_message(|| "writing cli-gen_docs-help")?;
+    .context("writing cli-gen_docs-help")?;
     std::fs::write(
         cli_folder.join("cli-converter-help.txt"),
         ConverterArgs::command().render_long_help().to_string(),
     )
-    .with_message(|| "writing cli-gen_docs-help")?;
+    .context("writing cli-gen_docs-help")?;
     std::fs::write(
         cli_folder.join("cli-gen_docs-help.txt"),
         GenDocsArgs::command().render_long_help().to_string(),
     )
-    .with_message(|| "writing cli-gen_docs-help")?;
+    .context("writing cli-gen_docs-help")?;
     std::fs::write(
         cli_folder.join("compile-help.txt"),
         device_driver_core::CompileOptions::command()
             .render_long_help()
             .to_string(),
     )
-    .with_message(|| "writing compile-help")?;
+    .context("writing compile-help")?;
     std::fs::write(
         cli_folder.join("rust-help.txt"),
         device_driver_core::RustCodegenOptions::command()
             .render_long_help()
             .to_string(),
     )
-    .with_message(|| "writing rust-help")?;
+    .context("writing rust-help")?;
 
     device_driver_core::gen_docs(&args.output_path).map(|()| ExitCode::SUCCESS)
 }
@@ -208,13 +208,13 @@ fn convert(args: ConverterArgs) -> Result<ExitCode, DynError> {
     };
 
     let source = std::fs::read_to_string(&source_path)
-        .with_message(|| format!("Failed to open input file at: {:?}", source_path.display()))?;
+        .with_context(|| format!("Failed to open input file at: {:?}", source_path.display()))?;
 
     let ddsl = device_driver_converter::convert(&source, args.source_format)
-        .with_message(|| "converting source")?;
+        .context("converting source")?;
 
     let output_writer: &mut dyn Write = match &args.output_path {
-        Some(path) => &mut std::fs::File::create(path).with_message(|| {
+        Some(path) => &mut std::fs::File::create(path).with_context(|| {
             format!(
                 "could not create the output file at: {:?}. Does its directory exist?",
                 path.display()
@@ -224,7 +224,7 @@ fn convert(args: ConverterArgs) -> Result<ExitCode, DynError> {
     };
 
     let mut output_writer = std::io::BufWriter::new(output_writer);
-    output_writer.write_all(ddsl.as_bytes()).with_message(|| {
+    output_writer.write_all(ddsl.as_bytes()).with_context(|| {
         format!(
             "could not write output to {}",
             args.output_path

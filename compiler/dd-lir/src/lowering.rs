@@ -44,7 +44,7 @@ pub fn transform_devices(manifest: &mir::Manifest) -> Result<Vec<lir::Device>, D
                 device_config,
                 manifest,
             )
-            .with_message(|| "could not collect into blocks")?;
+            .context("could not collect into blocks")?;
 
             Ok(lir::Device {
                 internal_address_type: find_best_internal_address_type(manifest, device),
@@ -75,7 +75,7 @@ fn collect_into_blocks(
 
     for object in objects {
         let Some(method) =
-            get_method(*object, &mut blocks, device_config, manifest).with_message(|| {
+            get_method(*object, &mut blocks, device_config, manifest).with_context(|| {
                 format!(
                     "could not get method for object {}",
                     manifest.object(*object).unwrap().name().original()
@@ -255,7 +255,7 @@ pub fn transform_field_sets(manifest: &mir::Manifest) -> Result<Vec<lir::FieldSe
         .iter()
         .map(|fs| {
             transform_field_set(manifest, fs)
-                .with_message(|| format!("transforming fieldset {}", fs.name.original()))
+                .with_context(|| format!("transforming fieldset {}", fs.name.original()))
         })
         .collect()
 }
@@ -270,10 +270,10 @@ fn transform_field_set(
         .map(|field| {
             let field = manifest.fields.get(*field).unwrap();
             transform_field(manifest, field)
-                .with_message(|| format!("transforming field {}", field.name.original()))
+                .with_context(|| format!("transforming field {}", field.name.original()))
         })
         .collect::<Result<_, _>>()
-        .with_message(|| "transforming fields")?;
+        .context("transforming fields")?;
 
     Ok(lir::FieldSet {
         description: field_set.description,

@@ -140,8 +140,7 @@ fn gen_doc<S: Shape>(folder: &Path) -> Result<(), DynError> {
         }
     }
 
-    fs::write(folder.join(name).with_extension("md"), doc)
-        .with_message(|| "writing mir shape to file")
+    fs::write(folder.join(name).with_extension("md"), doc).context("writing mir shape to file")
 }
 
 fn bool_to_yes_no(val: bool) -> &'static str {

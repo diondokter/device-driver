@@ -3,6 +3,7 @@ use std::{
     error::Error,
     fmt::{Debug, Display, Write},
     ops::Deref,
+    panic::Location,
 };
 
 use annotate_snippets::{Group, Level, Renderer, Title, renderer::DecorStyle};
@@ -297,32 +298,6 @@ pub trait Diagnostic: Debug + Send {
     }
 }
 
-impl<E: Error + Send> Diagnostic for E {
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    fn as_report<'a>(&'a self, _source: &'a str, _file_path: &'a str) -> Vec<Group<'a>> {
-        let mut sources = Vec::new();
-        let mut source = self.source();
-
-        while let Some(current_source) = source {
-            sources.push(Level::NOTE.message(current_source.to_string()));
-            source = current_source.source();
-        }
-
-        vec![Group::with_title(Level::ERROR.primary_title(self.to_string())).elements(sources)]
-    }
-
-    fn primary_span(&self) -> Span {
-        Span::dummy()
-    }
-
-    fn title(&self) -> Cow<'static, str> {
-        self.to_string().into()
-    }
-}
-
 #[derive(Debug)]
 struct SimpleReport(pub Severity, pub String);
 
@@ -369,64 +344,92 @@ impl From<Severity> for Level<'_> {
 pub struct DynError {
     source: Option<Box<dyn Error + Send + 'static>>,
     message: String,
+    location: &'static Location<'static>,
 }
 
 impl DynError {
+    #[track_caller]
     pub fn new(message: impl Display) -> Self {
         Self {
             source: None,
             message: message.to_string(),
+            location: Location::caller(),
         }
-    }
-
-    pub fn to_report_string(&self) -> String {
-        let mut string = String::new();
-        let report = self.as_report("", "");
-        let output = annotate_snippets::Renderer::styled().render(&report);
-        write!(&mut string, "{output}").unwrap();
-        string
     }
 }
 
 impl Display for DynError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match (self.message.as_str(), self.source()) {
-            ("", Some(source)) => write!(f, "{source}"),
-            ("", None) => unreachable!(),
-            (message, _) if !f.alternate() => write!(f, "{message}"),
-            (message, None) => write!(f, "{message}"),
-            (message, Some(source)) => write!(f, "{message}\n| {source:#}"),
+        if f.alternate() {
+            let mut infos = Vec::new();
+
+            let mut source: Option<&dyn Error> = Some(self);
+
+            while let Some(current) = source {
+                infos.push((
+                    current.to_string(),
+                    current.downcast_ref::<DynError>().map(|e| e.location),
+                ));
+                source = current.source();
+            }
+
+            for (i, (message, location)) in infos.iter().enumerate() {
+                let last = i == infos.len() - 1;
+
+                writeln!(f, "● {message}")?;
+                if let Some(location) = location {
+                    if last {
+                        writeln!(f, "╰ {location}")?;
+                    } else {
+                        writeln!(f, "├ {location}")?;
+                    }
+                }
+                if !last {
+                    writeln!(f, "│")?;
+                }
+            }
+            Ok(())
+        } else {
+            write!(f, "{}", self.message)
         }
     }
 }
 
 impl Error for DynError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
-        if self.message.is_empty() {
-            // If message is empty, then the error *is* the source, so we don't have a deeper source
-            None
-        } else {
-            self.source.as_ref().map(|e| {
-                let x: &(dyn Error + Send) = Box::as_ref(e);
-                let y: &dyn Error = x;
-                y
-            })
-        }
+        self.source.as_ref().map(|e| {
+            let x: &(dyn Error + Send) = Box::as_ref(e);
+            let y: &dyn Error = x;
+            y
+        })
     }
 }
 
 pub trait ErrorExt: Error + Sized + Send + 'static {
-    fn with_message(self, message: impl Display) -> DynError {
+    #[track_caller]
+    fn with_context<D: Display>(self, f: impl FnOnce() -> D) -> DynError {
         DynError {
             source: Some(Box::new(self)),
-            message: message.to_string(),
+            message: f().to_string(),
+            location: Location::caller(),
         }
     }
 
+    #[track_caller]
+    fn context(self, message: impl Display) -> DynError {
+        DynError {
+            source: Some(Box::new(self)),
+            message: message.to_string(),
+            location: Location::caller(),
+        }
+    }
+
+    #[track_caller]
     fn into_dyn_error(self) -> DynError {
         DynError {
             source: Some(Box::new(self)),
             message: String::new(),
+            location: Location::caller(),
         }
     }
 }
@@ -434,87 +437,21 @@ pub trait ErrorExt: Error + Sized + Send + 'static {
 impl<E: Error + Send + Sized + 'static> ErrorExt for E {}
 
 pub trait ResultExt<T, E: ErrorExt> {
-    fn with_message<D: Display>(self, f: impl FnOnce() -> D) -> Result<T, DynError>;
+    fn with_context<D: Display>(self, f: impl FnOnce() -> D) -> Result<T, DynError>;
+    fn context<D: Display>(self, context: D) -> Result<T, DynError>;
     fn into_dyn_result(self) -> Result<T, DynError>;
 }
 
 impl<T, E: ErrorExt> ResultExt<T, E> for Result<T, E> {
-    fn with_message<D: Display>(self, f: impl FnOnce() -> D) -> Result<T, DynError> {
-        self.map_err(|e| e.with_message(f()))
+    fn with_context<D: Display>(self, f: impl FnOnce() -> D) -> Result<T, DynError> {
+        self.map_err(|e| e.with_context(f))
+    }
+
+    fn context<D: Display>(self, context: D) -> Result<T, DynError> {
+        self.map_err(|e| e.context(context))
     }
 
     fn into_dyn_result(self) -> Result<T, DynError> {
         self.map_err(ErrorExt::into_dyn_error)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::fmt::Display;
-
-    use super::*;
-
-    #[derive(Debug)]
-    struct DummyError;
-
-    impl Display for DummyError {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            write!(f, "Something went wrong!")
-        }
-    }
-
-    impl Error for DummyError {}
-
-    #[derive(Debug)]
-    struct DummyErrorWithSource(usize);
-
-    impl Display for DummyErrorWithSource {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            write!(f, "@level {} - Something deep down went wrong!", self.0)
-        }
-    }
-
-    impl Error for DummyErrorWithSource {
-        fn source(&self) -> Option<&(dyn Error + 'static)> {
-            if self.0 == 0 {
-                Some(&DummyError)
-            } else {
-                Some(Box::leak(Box::new(DummyErrorWithSource(self.0 - 1))))
-            }
-        }
-    }
-
-    #[test]
-    fn error_into_report() {
-        let report = DummyError.as_report("", "");
-        let output = annotate_snippets::Renderer::plain().render(&report);
-        pretty_assertions::assert_str_eq!("error: Something went wrong!", output);
-
-        let report = DummyErrorWithSource(5).as_report("", "");
-        let output = annotate_snippets::Renderer::plain().render(&report);
-        pretty_assertions::assert_str_eq!(
-            "error: @level 5 - Something deep down went wrong!
- |
- = note: @level 4 - Something deep down went wrong!
- = note: @level 3 - Something deep down went wrong!
- = note: @level 2 - Something deep down went wrong!
- = note: @level 1 - Something deep down went wrong!
- = note: @level 0 - Something deep down went wrong!
- = note: Something went wrong!",
-            output
-        );
-    }
-
-    #[test]
-    fn dyn_error_context() {
-        let error = DummyError.with_message("Here's some context!");
-        let report = error.as_report("", "");
-        let output = annotate_snippets::Renderer::plain().render(&report);
-        pretty_assertions::assert_str_eq!(
-            "error: Here's some context!
- |
- = note: Something went wrong!",
-            output
-        );
     }
 }
