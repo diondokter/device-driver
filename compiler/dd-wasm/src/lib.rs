@@ -47,7 +47,7 @@ pub fn compile(source: &str, chars_per_line: usize, target: TargetArg, options: 
     };
 
     let (output, diagnostics_string) = match device_driver_core::compile(source, compile_options)
-        .with_message(|| "internal compiler error")
+        .context("internal compiler error")
     {
         Ok((output, diagnostics)) => {
             let mut diagnostics_string = String::new();
@@ -66,7 +66,7 @@ pub fn compile(source: &str, chars_per_line: usize, target: TargetArg, options: 
                 .unwrap();
             (output, diagnostics_string)
         }
-        Err(e) => (String::new(), e.to_report_string()),
+        Err(e) => (String::new(), format!("{e:#}")),
     };
 
     Output {

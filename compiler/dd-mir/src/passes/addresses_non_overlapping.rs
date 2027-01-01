@@ -34,17 +34,17 @@ impl Pass for AddressesNonOverlapping {
             let register_addresses = find_object_addresses(manifest, device, |o| {
                 matches!(o, Object::Block(_) | Object::Register(_))
             })
-            .with_message(|| "finding register object addresses")?;
+            .context("finding register object addresses")?;
             check_for_overlap(&register_addresses, diagnostics);
             let command_addresses = find_object_addresses(manifest, device, |o| {
                 matches!(o, Object::Block(_) | Object::Command(_))
             })
-            .with_message(|| "finding command object addresses")?;
+            .context("finding command object addresses")?;
             check_for_overlap(&command_addresses, diagnostics);
             let buffer_addresses = find_object_addresses(manifest, device, |o| {
                 matches!(o, Object::Block(_) | Object::Buffer(_))
             })
-            .with_message(|| "finding buffer object addresses")?;
+            .context("finding buffer object addresses")?;
             check_for_overlap(&buffer_addresses, diagnostics);
         }
 

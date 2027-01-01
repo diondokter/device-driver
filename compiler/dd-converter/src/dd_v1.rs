@@ -25,7 +25,7 @@ pub fn convert(source: &str, sub_format: DeviceDriverV1Format) -> Result<String,
             source
                 .parse()
                 .map_err(DynError::new)
-                .with_message(|| "parsing source into tokenstream")?,
+                .context("parsing source into tokenstream")?,
         )
         .into_dyn_result(),
         DeviceDriverV1Format::YAML => {
@@ -38,7 +38,7 @@ pub fn convert(source: &str, sub_format: DeviceDriverV1Format) -> Result<String,
             device_driver_generation::_private_transform_toml_mir(source).map_err(DynError::new)
         }
     }
-    .with_message(|| "transforming source into v1 mir")?;
+    .context("transforming source into v1 mir")?;
 
     let mut arena = AstArena::default();
 
@@ -111,7 +111,7 @@ pub fn convert(source: &str, sub_format: DeviceDriverV1Format) -> Result<String,
             .iter()
             .map(|o| {
                 convert_object(o, &device_mir.objects, &mut arena)
-                    .with_message(|| format!("converting object `{}`", object_name(o)))
+                    .with_context(|| format!("converting object `{}`", object_name(o)))
             })
             .collect::<Result<Vec<_>, _>>()?,
         body_span: None,
@@ -356,7 +356,7 @@ fn convert_register(
                                 &register.fields,
                                 arena,
                             )
-                            .with_message(|| "converting fieldset")?,
+                            .context("converting fieldset")?,
                         )
                     }
                     .with_dummy_span(),
@@ -432,7 +432,7 @@ fn convert_command(
                                     &command.in_fields,
                                     arena,
                                 )
-                                .with_message(|| "converting in fieldset")?,
+                                .context("converting in fieldset")?,
                             )
                         }
                         .with_dummy_span(),
@@ -460,7 +460,7 @@ fn convert_command(
                                     &command.out_fields,
                                     arena,
                                 )
-                                .with_message(|| "converting out fieldset")?,
+                                .context("converting out fieldset")?,
                             )
                         }
                         .with_dummy_span(),
@@ -539,7 +539,7 @@ fn convert_fieldset(
         sub_nodes: fields
             .iter()
             .map(|f| {
-                convert_field(f, arena).with_message(|| format!("converting field {}", f.name))
+                convert_field(f, arena).with_context(|| format!("converting field {}", f.name))
             })
             .collect::<Result<Vec<_>, _>>()?,
         body_span: None,
@@ -680,7 +680,7 @@ fn convert_block(
             .iter()
             .map(|o| {
                 convert_object(o, all_objects, arena)
-                    .with_message(|| format!("converting object {}", object_name(o)))
+                    .with_context(|| format!("converting object {}", object_name(o)))
             })
             .collect::<Result<Vec<_>, _>>()?,
         body_span: None,
@@ -692,10 +692,8 @@ fn convert_block(
 fn convert_repeat(repeat: V1Repeat) -> Result<Repeat, DynError> {
     Ok(Repeat {
         source: RepeatSource::Count(
-            NonZeroU32::new(
-                u32::try_from(repeat.count).with_message(|| "converting repeat count")?,
-            )
-            .ok_or_else(|| DynError::new("converting repeat count"))?,
+            NonZeroU32::new(u32::try_from(repeat.count).context("converting repeat count")?)
+                .ok_or_else(|| DynError::new("converting repeat count"))?,
         )
         .with_dummy_span(),
         stride: Stride::Explicit {
