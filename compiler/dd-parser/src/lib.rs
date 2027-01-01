@@ -7,6 +7,7 @@ use chumsky::{
     input::{Input, MappedInput},
     inspector::Inspector,
     prelude::{choice, just, recursive},
+    recovery::{nested_delimiters, via_parser},
     select,
 };
 use device_driver_common::{
@@ -857,6 +858,12 @@ pub fn byte_array<'tokens, 'src: 'tokens>()
         .map(Expression::ByteArray)
         .then_ignore(just(Token::Comma).or_not())
         .delimited_by(just(Token::BracketOpen), just(Token::BracketClose))
+        .recover_with(via_parser(nested_delimiters(
+            Token::BracketOpen,
+            Token::BracketClose,
+            [],
+            |_| Expression::ByteArray(Vec::new()),
+        )))
         .labelled("byte-array")
 }
 
@@ -1029,16 +1036,32 @@ pub fn node_body<'tokens, 'src: 'tokens>(
     (Vec<Spanned<Property>>, Vec<NodeId>),
     RichExtra<'tokens, 'src>,
 > + Clone {
+    let property_comma_parser = just(Token::Comma).or(property(node.clone())
+        .rewind()
+        .ignored()
+        .validate(|_, e, emitter| {
+            emitter.emit(Rich::custom(e.span().collapse_to_end(), "missing comma"));
+        })
+        .map(|_| Token::Comma));
+    let node_comma_parser = just(Token::Comma).or(node
+        .clone()
+        .rewind()
+        .ignored()
+        .validate(|_, e, emitter| {
+            emitter.emit(Rich::custom(e.span().collapse_to_end(), "missing comma"));
+        })
+        .map(|_| Token::Comma));
+
     let properties = property(node.clone())
         .labelled("property")
         .as_non_terminal()
-        .separated_by(just(Token::Comma))
+        .separated_by(property_comma_parser)
         .at_least(1)
         .collect::<Vec<_>>();
     let nodes = node
         .labelled("node")
         .as_non_terminal()
-        .separated_by(just(Token::Comma))
+        .separated_by(node_comma_parser.clone())
         .at_least(1)
         .collect::<Vec<_>>();
 
@@ -1047,7 +1070,7 @@ pub fn node_body<'tokens, 'src: 'tokens>(
         // Properties + comma + nodes
         properties
             .clone()
-            .then_ignore(just(Token::Comma))
+            .then_ignore(node_comma_parser)
             .then(nodes.clone()),
         // Properties + no comma + no nodes
         properties
@@ -1060,6 +1083,12 @@ pub fn node_body<'tokens, 'src: 'tokens>(
     .or_not()
     .map(|body| body.unwrap_or_default())
     .delimited_by(just(Token::CurlyOpen), just(Token::CurlyClose))
+    .recover_with(via_parser(nested_delimiters(
+        Token::CurlyOpen,
+        Token::CurlyClose,
+        [],
+        |_| (Vec::new(), Vec::new()),
+    )))
     .labelled("node-body")
 }
 
