@@ -20,14 +20,15 @@ enum MessageType {
     End = 0,
     Timestamp = 1,
     ObjectIdentifier = 2,
-    OperationData = 3,
-    OperationAddress = 4,
-    Finalize = 5,
+    OperationAddress = 3,
+    OperationReadData = 4,
+    OperationWriteData = 5,
+    Finalize = 15,
 }
 
 impl MessageType {
     #[cfg_attr(not(any(test, feature = "std")), expect(unused))]
-    const MASK: u8 = 0b0000_0111;
+    const MASK: u8 = 0b0000_1111;
 
     #[cfg_attr(not(any(test, feature = "std")), expect(unused))]
     fn from_byte(byte: u8) -> Option<Self> {
@@ -35,9 +36,10 @@ impl MessageType {
             0 => Some(MessageType::End),
             1 => Some(MessageType::Timestamp),
             2 => Some(MessageType::ObjectIdentifier),
-            3 => Some(MessageType::OperationData),
-            4 => Some(MessageType::OperationAddress),
-            5 => Some(MessageType::Finalize),
+            3 => Some(MessageType::OperationAddress),
+            4 => Some(MessageType::OperationReadData),
+            5 => Some(MessageType::OperationWriteData),
+            15 => Some(MessageType::Finalize),
             _ => None,
         }
     }

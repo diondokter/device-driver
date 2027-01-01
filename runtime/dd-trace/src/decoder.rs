@@ -88,7 +88,7 @@ impl Event {
                         active_operation.objects.push(object);
                         len
                     }
-                    MessageType::OperationData => {
+                    MessageType::OperationReadData | MessageType::OperationWriteData => {
                         let (OperationDataChunk { write, bytes }, len) =
                             Self::decode_operation_data(frame)?;
                         let active_operation =
@@ -135,16 +135,18 @@ impl Event {
             return Err(DecodeError::Incomplete);
         }
 
-        if MessageType::from_byte(bytes[0]) != Some(MessageType::OperationData) {
+        if !matches!(
+            MessageType::from_byte(bytes[0]),
+            Some(MessageType::OperationReadData | MessageType::OperationWriteData)
+        ) {
             return Err(DecodeError::Malformed);
         }
 
         let len = ((bytes[0] & 0b1111_0000) >> 4) + 1;
-        let write = (bytes[0] & 0b0000_1000) > 0;
 
         Ok((
             OperationDataChunk {
-                write,
+                write: MessageType::from_byte(bytes[0]) == Some(MessageType::OperationWriteData),
                 bytes: bytes[1..][..len as usize].to_vec(),
             },
             1 + len as usize,
@@ -192,7 +194,7 @@ impl Event {
             index: None,
         };
 
-        let index = (bytes[0] & 0b0000_1000) > 0;
+        let index = (bytes[0] & 0b0001_0000) > 0;
 
         operation.object_id = u32::from_le_bytes(*bytes[1..5].as_array().unwrap());
 

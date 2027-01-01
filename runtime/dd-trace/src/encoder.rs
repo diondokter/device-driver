@@ -37,7 +37,7 @@ impl<'w> Frame<'w> {
             let mut buffer = [0; 9];
 
             // | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0 |
-            // |         0         |   mtype   |
+            // |       0       |     mtype     |
             buffer[0] = MessageType::Timestamp as u8;
             buffer[1..][..8].copy_from_slice(&timestamp.to_le_bytes());
 
@@ -48,9 +48,9 @@ impl<'w> Frame<'w> {
     pub fn send_object_identifier(&mut self, operation: &ObjectIdentifier) {
         let mut buffer = [0; 9];
 
-        // | 7 | 6 | 5 | 4 |   3   | 2 | 1 | 0 |
-        // |       0       | index |   mtype   |
-        buffer[0] = (operation.index.is_some() as u8) << 3 | MessageType::ObjectIdentifier as u8;
+        // | 7 | 6 | 5 |   4   | 3 | 2 | 1 | 0 |
+        // |     0     | index |     mtype     |
+        buffer[0] = (operation.index.is_some() as u8) << 4 | MessageType::ObjectIdentifier as u8;
 
         buffer[1..][..4].copy_from_slice(&operation.object_id.to_le_bytes());
 
@@ -67,10 +67,13 @@ impl<'w> Frame<'w> {
     pub fn send_bytes(&mut self, write: bool, bytes: &[u8]) {
         for byte_chunk in bytes.chunks(16) {
             // | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0 |
-            // |      len      | w |   mtype   |
+            // |      len      |     mtype     |
             let header = [(byte_chunk.len() as u8 - 1) << 4
-                | (write as u8) << 3
-                | MessageType::OperationData as u8];
+                | if write {
+                    MessageType::OperationWriteData
+                } else {
+                    MessageType::OperationReadData
+                } as u8];
             self.write(&header);
             self.write(byte_chunk);
         }
@@ -80,7 +83,7 @@ impl<'w> Frame<'w> {
         debug_assert!(!address.is_empty(), "empty address is not allowed");
         debug_assert!(address.len() <= 16, "max address size is 16 bytes (i/u128)");
         // | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0 |
-        // |      len      | 0 |   mtype   |
+        // |      len      |     mtype     |
         let header = [(address.len() as u8 - 1) << 4 | MessageType::OperationAddress as u8];
         self.write(&header);
         self.write(address);
