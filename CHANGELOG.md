@@ -40,6 +40,10 @@
 - Playground now has an input timeout so we're not recompiling on every keypress
 - Externs can now only be 512MB size-bits max
 - Improved internal error messages
+- Added some parser recovery
+  - The parser can deal with some missing comma's better
+  - When something fails in parsing a node body, only that body is skipped instead of the whole manifest.
+  This can lead to some weird error messages at times, but it's better than it was.
 
 ### 2.2.0 (21-10-26)
 
