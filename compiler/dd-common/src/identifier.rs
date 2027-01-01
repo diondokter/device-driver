@@ -97,7 +97,7 @@ impl Default for Local {
 }
 
 /// # Safety
-/// Must only be implemented on type that are transparently [RuntimeType]
+/// Must only be implemented on type that are transparently [RuntimeNamespace]
 pub unsafe trait Namespace: Debug {
     fn runtime_value(&self) -> RuntimeNamespace;
 }

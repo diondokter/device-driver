@@ -3,6 +3,9 @@ use device_driver_core::CompileOptions;
 use device_driver_diagnostics::{DynError, Metadata, ResultExt};
 use std::{io::Write, path::PathBuf, process::ExitCode};
 
+#[cfg(feature = "decode")]
+mod decode;
+
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None, bin_name("ddc"))]
 struct Args {
@@ -22,6 +25,9 @@ enum Command {
     #[cfg(feature = "lsp")]
     /// Run the lsp server
     Lsp,
+    #[cfg(feature = "decode")]
+    /// Decode trace events to human readable output
+    Decode(decode::DecodeArgs),
 }
 
 #[derive(Parser, Debug)]
@@ -64,7 +70,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(exit) => exit,
         Err(error) => {
-            eprintln!("{error:#}");
+            eprintln!("error: {error:#}");
             ExitCode::FAILURE
         }
     }
@@ -91,6 +97,8 @@ fn run() -> Result<ExitCode, DynError> {
                 Ok(ExitCode::FAILURE)
             }
         }
+        #[cfg(feature = "decode")]
+        Command::Decode(decode_args) => decode::decode(decode_args),
     }
 }
 
@@ -183,6 +191,11 @@ fn gen_docs(args: GenDocsArgs) -> Result<ExitCode, DynError> {
         GenDocsArgs::command().render_long_help().to_string(),
     )
     .context("writing cli-gen_docs-help")?;
+    std::fs::write(
+        cli_folder.join("cli-decode-help.txt"),
+        DecodeArgs::command().render_long_help().to_string(),
+    )
+    .with_message(|| "writing cli-decode-help")?;
     std::fs::write(
         cli_folder.join("compile-help.txt"),
         device_driver_core::CompileOptions::command()
