@@ -117,22 +117,22 @@ type EstablishReadStream = Box<dyn FnMut() -> Result<ReadStream, DynError>>;
 pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
     let manifest_paths = match args.manifests {
         Some(manifests) => manifests,
-        None => std::fs::read_dir(
-            std::env::current_dir().with_message(|| "determining current directory")?,
-        )
-        .with_message(|| "reading current dir")?
-        .filter_map(|entry| {
-            entry
-                .map(|entry| {
-                    let path = entry.path();
-                    (path.extension().map(|ext| ext.to_string_lossy())
-                        == Some(Cow::Borrowed("ddsl")))
-                    .then_some(path)
+        None => {
+            std::fs::read_dir(std::env::current_dir().context("determining current directory")?)
+                .context("reading current dir")?
+                .filter_map(|entry| {
+                    entry
+                        .map(|entry| {
+                            let path = entry.path();
+                            (path.extension().map(|ext| ext.to_string_lossy())
+                                == Some(Cow::Borrowed("ddsl")))
+                            .then_some(path)
+                        })
+                        .transpose()
                 })
-                .transpose()
-        })
-        .collect::<Result<Vec<_>, _>>()
-        .with_message(|| "collecting ddsl files from current dir")?,
+                .collect::<Result<Vec<_>, _>>()
+                .context("collecting ddsl files from current dir")?
+        }
     };
 
     if manifest_paths.is_empty() {
@@ -144,7 +144,7 @@ pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
     let mut manifests = HashMap::new();
     for path in manifest_paths {
         let source = std::fs::read_to_string(&path)
-            .with_message(|| format!("reading ddsl file: {}", path.display()))?;
+            .with_context(|| format!("reading ddsl file: {}", path.display()))?;
 
         let mut diagnostics = Default::default();
         let tokens = device_driver_lexer::lex(&source);
@@ -187,7 +187,7 @@ pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
             (
                 Box::new(
                     std::fs::File::open(path)
-                        .with_message(|| format!("opening trace file {}", path.display()))?,
+                        .with_context(|| format!("opening trace file {}", path.display()))?,
                 ),
                 None,
             )
@@ -222,7 +222,7 @@ pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
             }
 
             (
-                Box::new(serial.with_message(|| format!("opening serial port \"{port}\""))?),
+                Box::new(serial.with_context(|| format!("opening serial port \"{port}\""))?),
                 None,
             )
         }
@@ -234,7 +234,7 @@ pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
                     args.tcp_port
                         .expect("port must be specified and clap should have checked this"),
                 ))
-                .with_message(|| "connecting to tcp server")?;
+                .context("connecting to tcp server")?;
 
                 // TODO: set keepalive when stabilized: https://github.com/rust-lang/rust/pull/167601
                 Ok(Box::new(connection) as ReadStream)
@@ -248,15 +248,14 @@ pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
                     .expect("address must be specified and clap should have checked this"),
                 args.tcp_port.unwrap_or(0),
             ))
-            .with_message(|| "binding tcp server")?;
+            .context("binding tcp server")?;
 
             if let Ok(local_addr) = listener.local_addr() {
                 eprintln!("listening on {local_addr}");
             }
 
             let establish = Box::new(move || {
-                let (connection, remote_addr) =
-                    listener.accept().with_message(|| "accepting client")?;
+                let (connection, remote_addr) = listener.accept().context("accepting client")?;
                 eprintln!("got connection from {remote_addr}");
                 // TODO: set keepalive when stabilized: https://github.com/rust-lang/rust/pull/167601
                 Ok(Box::new(connection) as ReadStream)
@@ -272,7 +271,7 @@ pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
     loop {
         let buf_len = source
             .read(&mut buffer)
-            .with_message(|| "reading bytes from input")?;
+            .context("reading bytes from input")?;
 
         if buf_len == 0 {
             match (args.eof, &mut reestablish) {
@@ -280,7 +279,7 @@ pub fn decode(args: DecodeArgs) -> Result<ExitCode, DynError> {
                 (EofBehavior::Retry, Some(reestablish)) => {
                     eprintln!("lost connection. Retrying");
                     drop(source);
-                    source = reestablish().with_message(|| "re-establishing connection")?;
+                    source = reestablish().context("re-establishing connection")?;
                     continue;
                 }
                 (EofBehavior::Retry, None) => {

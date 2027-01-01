@@ -113,7 +113,7 @@ pub fn render_event_into(
             .collect::<Result<Vec<_>, DynError>>()?,
     }
     .fmt_into(w, style)
-    .with_message(|| "could not render the event")
+    .context("could not render the event")
 }
 
 fn correlate_operation(
@@ -200,7 +200,7 @@ fn correlate_operation(
                                     "repeat type is not an enum. Are we looking at the correct manifest?",
                                 ))?;
                             let decoded = device_driver_mir::runtime::decode_enum(manifest, repeat_enum, num as _)
-                                .with_message(|| "could not decode repeat enum value")?;
+                                .context("could not decode repeat enum value")?;
                             Some(format!("{}::{decoded}", repeat_enum.name.original()))
                         },
                     }
